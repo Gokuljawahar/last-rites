@@ -5,6 +5,9 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};
 const NAME = { keep: "Keep", "not-proven": "Not proven", retire: "Retire" };
 const every = d => d >= 366 ? "yearly" : d >= 184 ? "half-yearly" : d >= 92 ? "quarterly" : d >= 28 ? "monthly" : d >= 7 ? "weekly" : "daily";
 
+/** Chance that a log of this length contains no run of a once-a-year job whose date is unrelated to it. */
+export const yearlyMissChance = days => Math.max(0, 365 - days) / 365;
+
 export function writePage(res, outDir, { repoUrl, score, simulated, prs = {} } = {}) {
   const link = (f, l) => repoUrl && !f.startsWith(".last-rites/") ? `<a href="${esc(`${repoUrl}/blob/${res.sha}/${f}#L${l}`)}">${esc(f)}:${l}</a>` : `${esc(f)}:${l}`;
   const item = v => `<article class="${v.verdict}"><h3>${esc(v.endpoint)}</h3>
@@ -26,6 +29,7 @@ figure{margin:0 0 1rem}figcaption{font-size:.9rem;overflow-wrap:anywhere}pre{mar
 .scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:.5rem .8rem .5rem 0;border-bottom:1px solid var(--line)}tbody tr:last-child{font-weight:600}.note{color:var(--dim)}</style><main>
 <h1>Last Rites</h1><p>${res.verdicts.length} endpoints had no traffic in ${res.window.days} days. Agents looked for proof that each one is still needed. Code checked every citation and set every verdict.</p>
 ${simulated ? `<p class="note">${esc(simulated)}</p>` : ""}
+${res.window.days < 365 ? `<p>A ${res.window.days}-day log misses a job that runs once a year about ${Math.round(yearlyMissChance(res.window.days) * 100)}% of the time: (365 − ${res.window.days}) / 365, if the job's date is unrelated to the log window.</p>` : ""}
 ${group("keep")}${group("not-proven")}${group("retire")}${table}
 <p class="note">Commit ${esc(res.sha.slice(0, 12))}. ${res.stats.agentRuns} agent runs, ${Math.round(res.stats.ms / 1000)} seconds, $${res.stats.costUsd.toFixed(2)} at list price.</p></main></html>`);
 }

@@ -7,6 +7,7 @@ import { decide } from "../src/verdict.js";
 import { cronGapDays, cadenceDays } from "../src/cadence.js";
 import { confirmCitation } from "../src/citations.js";
 import { publicMethods } from "../src/php.js";
+import { yearlyMissChance } from "../src/page.js";
 import { windowDays, parseClfDate } from "../src/logs.js";
 
 const clean = () => ({ searches: ["a", "b"], findings: [], completed: { a: { ok: true }, b: { ok: true } },
@@ -71,4 +72,8 @@ test("log window arithmetic", () => {
 test("php method ranges ignore braces in strings, comments and heredocs", () => {
   const src = "<?php\nclass A {\n    /** doc } */\n    public function getX() {\n        $a = '}'; // }\n        $b = <<<T\n}\nT;\n        return \"{$a}\";\n    }\n\n    public function postY(): void\n    {\n    }\n}\n";
   assert.deepEqual(publicMethods(src), [{ name: "getX", start: 4, end: 10, docStart: 3 }, { name: "postY", start: 12, end: 14, docStart: 12 }]);
+});
+test("chance that a log misses a yearly job", () => {
+  assert.equal(yearlyMissChance(90), 275 / 365);
+  assert.equal(yearlyMissChance(400), 0);
 });

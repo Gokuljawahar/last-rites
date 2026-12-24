@@ -17,6 +17,14 @@ A wrong deletion is an endpoint cleared for removal that is still needed. Last R
 
 One answer is debatable. `giftcards/balanceCard` is marked as needed because a yearly customer message links to it, but the shop would ask those customers to log in. An agent pointed this out during the first run. We left the key as it was.
 
+## Why logs are not enough
+
+A 90-day log misses a job that runs once a year about 75% of the time:
+
+(365 - 90) / 365 = 275 / 365 = 75.3%
+
+This assumes the job's date has nothing to do with when the log was taken.
+
 ## Five minutes for judges
 
 Needs Node 20+ and git. No API key and no AI: this replays the stored evidence, checks every citation against the shop's code again, and recomputes every verdict.
@@ -92,8 +100,9 @@ Your code is sent to Claude by the agents.
 - Agents can miss things, and text in a repo could try to mislead them.
 - The Irys server depends on a `zod` version with a known denial-of-service advisory. It runs locally here, on our own input.
 
-## Closest tools
+## Closest prior work and tools
 
+- [Boomsma's 2012 TU Delft thesis with Hostnet](https://repository.tudelft.nl/record/uuid:2bee12f5-22da-45fc-9576-c61808562a78) recorded which PHP files were used in production. With that data, two people removed 2,740 files, more than 28% of one application, in about a day. It warns that VAT reports are used only once a year, and leaves it to people to know that. Last Rites is not the first tool to find dead PHP code. It adds the search for evidence that a rare job still needs the code, and the refusal when that evidence cannot be checked.
 - [Tombstone](https://github.com/scheb/tombstone) and [ShipMonk's dead code detector](https://github.com/shipmonk-rnd/dead-code-detector) look for evidence that PHP code is dead. Last Rites looks for evidence that it is alive, including outside the PHP, and refuses when it cannot finish looking.
 
 ## Licence
