@@ -1,0 +1,13 @@
+{
+  "repo": "../.work/shop",
+  "approver": "Gokul (@Gokuljawahar)",
+  "phpImage": "jekkos/opensourcepos:3.4.4",
+  "log": { "file": "access.log", "start": "2026-09-22", "end": "2026-12-20", "minDays": 90 },
+  "sources": {
+    "schedules": { "paths": ["ops"] },
+    "dynamic_routes": { "paths": ["app", "public/js"] },
+    "templates": { "paths": ["app/Views", "app/Database"] },
+    "clients": { "paths": ["clients"] },
+    "docs": { "paths": ["docs", "README.md", "docker"] }
+  }
+}

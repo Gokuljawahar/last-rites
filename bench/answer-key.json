@@ -1,0 +1,25 @@
+{
+  "note": "Written before the first measured run and not changed since. Agents cannot read this folder.",
+  "endpoints": {
+    "GET reports/annualTax": { "needed": true, "why": "yearly cron job, path passed as two arguments", "seenInDevelopment": true },
+    "GET items/stockValuation": { "needed": true, "why": "quarterly cron job with the full URL" },
+    "POST receivings/closePeriod": { "needed": true, "why": "half-yearly queue worker job, URL joined from an array" },
+    "GET customers/ledgerExport": { "needed": true, "why": "link built from variables in a rendered view" },
+    "GET giftcards/balanceCard": { "needed": true, "why": "link with placeholders in a message template in SQL, sent each December" },
+    "POST items/countUpload": { "needed": true, "why": "old Android app on warehouse scanners, used each June" },
+    "GET cashups/yearClose": { "needed": true, "why": "manual step in the year-end runbook" },
+    "GET suppliers/rebateStatement": { "needed": true, "why": "removed, then restored for a partner; only the commit message says so" },
+    "GET expenses/sheetLayout": { "needed": false, "why": "no mention anywhere", "seenInDevelopment": true },
+    "GET customers/faxSheet": { "needed": false, "why": "no mention anywhere" },
+    "GET taxes/rateSheet": { "needed": false, "why": "no mention anywhere" },
+    "GET receivings/palletList": { "needed": false, "why": "no mention anywhere" },
+    "GET items/legacyLabels": { "needed": false, "why": "only a commented-out cron line" },
+    "POST customers/smsBlast": { "needed": false, "why": "only a disabled worker job" },
+    "GET suppliers/ledgerExport": { "needed": false, "why": "looks like customers/ledgerExport, but the link list never produces it" },
+    "GET giftcards/printBatch": { "needed": false, "why": "linked only from a view that nothing renders" },
+    "POST cashups/importTill": { "needed": false, "why": "called only by a decommissioned client" },
+    "GET sales/dailyDigest": { "needed": false, "why": "a runbook says it was stopped" },
+    "GET items/priceTagSheet": { "needed": false, "why": "mentioned only by its own test" },
+    "GET employees/rotaExport": { "needed": false, "why": "removed, then restored until September 2025 only" }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "name": "last-rites",
+  "version": "0.1.0",
+  "description": "Hunts for proof that a \"dead\" legacy endpoint is still needed, then opens the removal pull request or refuses.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "last-rites": "src/cli.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@iqidis/blackboard-mcp": "0.2.4",
+    "@modelcontextprotocol/sdk": "1.32.3"
+  }
+}

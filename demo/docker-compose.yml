@@ -1,0 +1,29 @@
+# Runs the demo shop. SHOP_DIR is the demo repo checkout.
+name: last-rites-demo
+services:
+  db:
+    image: mariadb:10.6
+    environment:
+      MYSQL_ROOT_PASSWORD: pointofsale
+      MYSQL_DATABASE: ospos
+      MYSQL_USER: admin
+      MYSQL_PASSWORD: pointofsale
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      retries: 30
+  app:
+    image: jekkos/opensourcepos:3.4.4
+    depends_on: { db: { condition: service_healthy } }
+    ports: ["127.0.0.1:8088:80"]
+    environment:
+      CI_ENVIRONMENT: production
+      ALLOWED_HOSTNAMES: localhost
+      FORCE_HTTPS: "false"
+      PHP_TIMEZONE: UTC
+      MYSQL_USERNAME: admin
+      MYSQL_PASSWORD: pointofsale
+      MYSQL_DB_NAME: ospos
+      MYSQL_HOST_NAME: db
+    volumes:
+      - ${SHOP_DIR:-../.work/ospos}/app:/app/app:ro
