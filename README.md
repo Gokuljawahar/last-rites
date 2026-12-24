@@ -2,6 +2,8 @@
 
 For the lead of a legacy migration who is afraid to delete old endpoints, Last Rites hunts for proof that each "dead" endpoint is still needed, then opens the removal pull request or refuses.
 
+**[See the evidence](https://gokuljawahar.github.io/last-rites/)** · [See the removal pull request](https://github.com/Gokuljawahar/last-rites-demo-shop/pull/1)
+
 20 endpoints with no traffic in 90 days: 8 still needed, 12 dead.
 
 | Method | Wrong deletions | Dead but blocked |
