@@ -2,3 +2,4 @@ node_modules/
 /.blackboard/
 /.work/
 .env
+evidence/*/workspace/

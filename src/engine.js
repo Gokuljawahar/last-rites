@@ -5,6 +5,7 @@ import { readLog } from "./logs.js";
 import { makeWorkspace, resolveSources, SEARCHES } from "./sources.js";
 import { hunt } from "./hunter.js";
 import { openBlackboard } from "./blackboard.js";
+import { writePage } from "./page.js";
 import { storeEvidence, evaluate } from "./evidence.js";
 
 export function loadConfig(file) {
@@ -15,6 +16,7 @@ export function loadConfig(file) {
 }
 
 export async function prepare(config, outDir) {
+  outDir = resolve(outDir); // git -C and the Irys server run from other folders
   mkdirSync(outDir, { recursive: true });
   const ws = join(outDir, "workspace");
   const { sha, history } = await makeWorkspace(config.repo, ws);
@@ -32,6 +34,7 @@ async function pool(jobs, n) {
 }
 
 export async function runAll(config, outDir, { say = () => {} } = {}) {
+  outDir = resolve(outDir);
   const t0 = Date.now(), p = await prepare(config, outDir);
   say(`${p.routes.endpoints.length} endpoints, ${p.log.lines} log lines over ${p.log.days} days, ${p.suspects.length} with no traffic`);
   const { model = "sonnet", timeoutSec = 420, parallel = 4, batch = 10 } = config.agents ?? {};
@@ -58,7 +61,7 @@ export async function runAll(config, outDir, { say = () => {} } = {}) {
     }
     const stats = { ms: Date.now() - t0, costUsd: hunts.reduce((n, h) => n + h.costUsd, 0), agentRuns: hunts.reduce((n, h) => n + h.attempts, 0), model };
     writeFileSync(join(outDir, "run.json"), JSON.stringify({ sha: p.sha, date: new Date().toISOString(), stats, boards, hunts }, null, 2));
-    return await finish(bb, p, boards, outDir, stats);
+    return await finish(bb, p, boards, outDir, stats, config);
   } finally { await bb.close(); }
 }
 
@@ -66,13 +69,14 @@ export async function runAll(config, outDir, { say = () => {} } = {}) {
 export async function recheck(config, outDir) {
   if (!existsSync(join(outDir, "run.json"))) throw new Error(`No stored run in ${outDir}`);
   const stored = JSON.parse(readFileSync(join(outDir, "run.json"), "utf8"));
+  outDir = resolve(outDir);
   const p = await prepare(config, outDir);
   if (p.sha !== stored.sha) throw new Error(`Evidence was gathered at ${stored.sha.slice(0, 8)} but the repo is at ${p.sha.slice(0, 8)}. Run again.`);
   const bb = await openBlackboard(outDir);
-  try { return await finish(bb, p, stored.boards, outDir, stored.stats); } finally { await bb.close(); }
+  try { return await finish(bb, p, stored.boards, outDir, stored.stats, config); } finally { await bb.close(); }
 }
 
-async function finish(bb, p, boards, outDir, stats) {
+async function finish(bb, p, boards, outDir, stats, config) {
   const verdicts = [];
   mkdirSync(join(outDir, "graphs"), { recursive: true });
   for (const e of p.suspects) {
@@ -83,5 +87,6 @@ async function finish(bb, p, boards, outDir, stats) {
   }
   const res = { sha: p.sha, window: { days: p.log.days }, stats, verdicts };
   writeFileSync(join(outDir, "verdicts.json"), JSON.stringify(res, null, 2));
+  writePage(res, outDir, config.page);
   return res;
 }

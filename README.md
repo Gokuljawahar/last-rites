@@ -1,0 +1,99 @@
+# Last Rites
+
+For the lead of a legacy migration who is afraid to delete old endpoints, Last Rites hunts for proof that each "dead" endpoint is still needed, then opens the removal pull request or refuses.
+
+20 endpoints with no traffic in 90 days: 8 still needed, 12 dead.
+
+| Method | Wrong deletions | Dead but blocked |
+| --- | --- | --- |
+| Logs only | 8 of 8 | 0 of 12 |
+| Logs + text search for the full path | 6 of 8 | 4 of 12 |
+| Logs + text search for the last part of the path | 3 of 8 | 6 of 12 |
+| **Last Rites** | **0 of 8** | **0 of 12** |
+
+A wrong deletion is an endpoint cleared for removal that is still needed. Last Rites gave this result in all three runs we made, at 125 to 151 seconds and $2.09 to $2.49 (list price) each.
+
+**Read this score with care.** The same author wrote the endpoints, the answer key and the agent instructions, and the instructions name some of the traps, such as commented-out code. Two of the 20 endpoints were also used while building the tool. The key was committed before the first measured run and has not changed. Expect misses on a codebase we did not write.
+
+## Five minutes for judges
+
+Needs Node 20+ and git. No API key and no AI: this replays the stored evidence, checks every citation against the shop's code again, and recomputes every verdict.
+
+```bash
+git clone https://github.com/Gokuljawahar/last-rites.git
+cd last-rites
+npm ci
+npm run setup:demo
+npm run bench
+npm test
+```
+
+Then open `.work/bench-replay/index.html`. Each endpoint links to its Irys evidence graph. The [removal pull request](https://github.com/Gokuljawahar/last-rites-demo-shop/pull/1) is real and waits for a person.
+
+To run the agents yourself, sign in to [Claude Code](https://claude.com/claude-code) and use `npm run bench:live`.
+
+## How it decides
+
+Six read-only agents each search one hiding place: schedules, URLs built in code, templates and database content, old clients, docs, and git history. They report findings. They never see or set a verdict.
+
+| Verdict | When |
+| --- | --- |
+| Retire | Every search finished, no proof of life, log window long enough |
+| Keep | At least one confirmed proof of life |
+| Not proven | A search failed, a source is missing, a citation is wrong, or the logs are too short |
+
+These rules are plain code with tests:
+
+1. **Log window** (`src/cadence.js`): 90 days of logs cannot clear a yearly job. Cron lines are parsed by code, whatever the agent says.
+2. **Verdict** (`src/verdict.js`): a function of stored findings.
+3. **Citations** (`src/citations.js`): the quoted text must be on the cited line.
+4. **Refusal by default**: errors, timeouts and gaps give Not proven. An agent that did not open the files it was given counts as a failed search.
+5. **No automatic merge** (`src/pr.js`): the pull request names who must approve it.
+
+## What Irys does here
+
+Each endpoint gets its own [Irys Blackboard](https://www.npmjs.com/package/@iqidis/blackboard-mcp).
+
+- The six searches are critical open questions. Until each is answered, the Irys convergence gate stays shut and code cannot return Retire.
+- "The logs say it is dead" is stored as a claim. A proof of life contradicts it, and Irys marks it disputed.
+- The verdict is computed from what is read back from Irys, so it can be replayed later, without AI, by someone who does not trust us.
+- `bb_export` produces the evidence graph for each endpoint.
+
+A plain script would give a list of matches. It would not record which questions are still open.
+
+Running the server (`node probes/blackboard-probe.mjs`) showed limits we had to cover ourselves: it accepts made-up sources, an empty board counts as converged, only critical questions hold the gate, and a note saying "search failed" can close a question.
+
+## Use it on your repo
+
+CodeIgniter 4 with auto-routing. Copy `demo/last-rites.json`, point it at your repo and log, then:
+
+```bash
+node src/cli.js run --config last-rites.json
+node src/cli.js pr "GET customers/faxSheet" --config last-rites.json --dry-run
+```
+
+If a source does not exist, say so and sign it: `"clients": { "absent": "we never had a mobile app", "by": "Asha" }`. Otherwise every verdict is Not proven.
+
+Your code is sent to Claude by the agents.
+
+## Simulated in the demo
+
+- The access log, made by `demo/make-log.mjs`
+- The 20 endpoints and their callers, added to Open Source Point of Sale by `demo/steps-*.mjs`
+- The old mobile client
+
+## Limits
+
+- It only sees what is in the repo. A partner nobody wrote down is invisible, so a person still approves.
+- PHP and CodeIgniter 4 only. Methods inherited from shared controllers and routes with placeholders in the handler are not judged.
+- It removes the controller method, not views or models left unused by it.
+- Agents can miss things, and text in a repo could try to mislead them.
+- The Irys server depends on a `zod` version with a known denial-of-service advisory. It runs locally here, on our own input.
+
+## Closest tools
+
+- [Tombstone](https://github.com/scheb/tombstone) and [ShipMonk's dead code detector](https://github.com/shipmonk-rnd/dead-code-detector) look for evidence that PHP code is dead. Last Rites looks for evidence that it is alive, including outside the PHP, and refuses when it cannot finish looking.
+
+## Licence
+
+MIT. The demo shop is [Open Source Point of Sale](https://github.com/opensourcepos/opensourcepos), under its own licence.

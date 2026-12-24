@@ -1,0 +1,421 @@
+{
+  "id": "27865870",
+  "task": "Is GET suppliers/rebateStatement still needed?",
+  "iteration": 0,
+  "entries": [
+    {
+      "id": "e181",
+      "type": "analysis",
+      "label": "Logs suggest it is dead",
+      "content": "0 hits on GET suppliers/rebateStatement in 90 days of access log.",
+      "source": null,
+      "confidence": 0.35,
+      "status": "disputed",
+      "tags": [
+        "claim"
+      ],
+      "created_by": "last-rites",
+      "iteration": 0,
+      "opens_questions": [],
+      "supports_entries": [],
+      "contradicts_entries": [],
+      "supersedes_entries": [],
+      "addresses_signals": []
+    },
+    {
+      "id": "e182",
+      "type": "observation",
+      "label": "Proof of life: git-history.txt:49",
+      "content": "Commit 9e4d2ac (2025-06-17, 'Restore supplier rebate statement') records an external supplier downloading this every June. Line 50 says it is not used the rest of the year, so a log without June would show no traffic. The supplier's own client is outside the repo.",
+      "source": {
+        "document": ".last-rites/git-history.txt",
+        "section": "L49",
+        "evidence": "Northfield Wholesale download it each June to work out our rebate. Their request failed"
+      },
+      "confidence": 0.95,
+      "status": "active",
+      "tags": [
+        "finding",
+        "kind:proof",
+        "search:schedules",
+        "cadence:yearly",
+        "days:366"
+      ],
+      "created_by": "hunter:schedules",
+      "iteration": 0,
+      "opens_questions": [],
+      "supports_entries": [],
+      "contradicts_entries": [
+        "e181"
+      ],
+      "supersedes_entries": [],
+      "addresses_signals": []
+    },
+    {
+      "id": "e183",
+      "type": "observation",
+      "label": "schedules: searched",
+      "content": "No cron or worker entry because the caller is an outside company. The evidence is in the git history dump: the endpoint was removed as unused in February 2025 and restored in June 2025 after the supplier's request failed. The last June download cannot be checked from the repo.",
+      "source": {
+        "document": "doc_1",
+        "section": "",
+        "evidence": "6 files"
+      },
+      "confidence": 0.9,
+      "status": "active",
+      "tags": [
+        "complete",
+        "search:schedules"
+      ],
+      "created_by": "hunter:schedules",
+      "iteration": 0,
+      "opens_questions": [],
+      "supports_entries": [],
+      "contradicts_entries": [],
+      "supersedes_entries": [],
+      "addresses_signals": [
+        "s110"
+      ]
+    },
+    {
+      "id": "e184",
+      "type": "observation",
+      "label": "Lead: git-history.txt:49",
+      "content": "Commit 9e4d2ac (2025-06-17) restored the endpoint because an external supplier downloads it each June, and its removal held up a rebate claim. The caller is outside the repo, so confirm with Northfield or check June access logs.",
+      "source": {
+        "document": ".last-rites/git-history.txt",
+        "section": "L49",
+        "evidence": "Northfield Wholesale download it each June to work out our rebate. Their request failed"
+      },
+      "confidence": 0.6,
+      "status": "active",
+      "tags": [
+        "finding",
+        "kind:lead",
+        "search:dynamic_routes",
+        "cadence:yearly",
+        "days:366"
+      ],
+      "created_by": "hunter:dynamic_routes",
+      "iteration": 0,
+      "opens_questions": [],
+      "supports_entries": [],
+      "contradicts_entries": [],
+      "supersedes_entries": [],
+      "addresses_signals": []
+    },
+    {
+      "id": "e185",
+      "type": "observation",
+      "label": "dynamic_routes: searched",
+      "content": "No in-repo code calls it. The evidence is the commit message from when it was restored after being removed as unused.",
+      "source": {
+        "document": "doc_2",
+        "section": "",
+        "evidence": "1544 files"
+      },
+      "confidence": 0.9,
+      "status": "active",
+      "tags": [
+        "complete",
+        "search:dynamic_routes"
+      ],
+      "created_by": "hunter:dynamic_routes",
+      "iteration": 0,
+      "opens_questions": [],
+      "supports_entries": [],
+      "contradicts_entries": [],
+      "supersedes_entries": [],
+      "addresses_signals": [
+        "s111"
+      ]
+    },
+    {
+      "id": "e186",
+      "type": "observation",
+      "label": "templates: searched",
+      "content": "No link or caller found in views, database content, the cron jobs or the client files checked.",
+      "source": {
+        "document": "doc_3",
+        "section": "",
+        "evidence": "224 files"
+      },
+      "confidence": 0.9,
+      "status": "active",
+      "tags": [
+        "complete",
+        "search:templates"
+      ],
+      "created_by": "hunter:templates",
+      "iteration": 0,
+      "opens_questions": [],
+      "supports_entries": [],
+      "contradicts_entries": [],
+      "supersedes_entries": [],
+      "addresses_signals": [
+        "s112"
+      ]
+    },
+    {
+      "id": "e187",
+      "type": "observation",
+      "label": "clients: searched",
+      "content": "No reference in the client code under clients/.",
+      "source": {
+        "document": "doc_4",
+        "section": "",
+        "evidence": "4 files"
+      },
+      "confidence": 0.9,
+      "status": "active",
+      "tags": [
+        "complete",
+        "search:clients"
+      ],
+      "created_by": "hunter:clients",
+      "iteration": 0,
+      "opens_questions": [],
+      "supports_entries": [],
+      "contradicts_entries": [],
+      "supersedes_entries": [],
+      "addresses_signals": [
+        "s113"
+      ]
+    },
+    {
+      "id": "e188",
+      "type": "observation",
+      "label": "Proof of life: git-history.txt:49",
+      "content": "Commit 9e4d2ac (2025-06-17) restored getRebateStatement because a supplier downloads it each June for the rebate claim. It says it is not used the rest of the year, and no later commit removes it.",
+      "source": {
+        "document": ".last-rites/git-history.txt",
+        "section": "L49",
+        "evidence": "Northfield Wholesale download it each June to work out our rebate. Their request failed"
+      },
+      "confidence": 0.95,
+      "status": "active",
+      "tags": [
+        "finding",
+        "kind:proof",
+        "search:docs",
+        "cadence:yearly",
+        "days:366"
+      ],
+      "created_by": "hunter:docs",
+      "iteration": 0,
+      "opens_questions": [],
+      "supports_entries": [],
+      "contradicts_entries": [
+        "e181"
+      ],
+      "supersedes_entries": [],
+      "addresses_signals": []
+    },
+    {
+      "id": "e189",
+      "type": "observation",
+      "label": "docs: searched",
+      "content": "The listed docs do not mention it. The evidence is a commit message in the exported git history. The endpoint was removed as unused in February 2025 and restored in June 2025 after an outside party's request failed. The caller is external, so there is no calling code in the repo.",
+      "source": {
+        "document": "doc_5",
+        "section": "",
+        "evidence": "18 files"
+      },
+      "confidence": 0.9,
+      "status": "active",
+      "tags": [
+        "complete",
+        "search:docs"
+      ],
+      "created_by": "hunter:docs",
+      "iteration": 0,
+      "opens_questions": [],
+      "supports_entries": [],
+      "contradicts_entries": [],
+      "supersedes_entries": [],
+      "addresses_signals": [
+        "s114"
+      ]
+    },
+    {
+      "id": "e190",
+      "type": "observation",
+      "label": "Proof of life: git-history.txt:49",
+      "content": "Restore commit 9e4d2ac: an outside supplier downloads this statement every June, and removing it held up a rebate claim. The method is still in Suppliers.php:190. The evidence is the commit message, not a caller in the code.",
+      "source": {
+        "document": ".last-rites/git-history.txt",
+        "section": "L49",
+        "evidence": "Northfield Wholesale download it each June to work out our rebate. Their request failed"
+      },
+      "confidence": 0.95,
+      "status": "active",
+      "tags": [
+        "finding",
+        "kind:proof",
+        "search:git_history",
+        "cadence:yearly",
+        "days:366"
+      ],
+      "created_by": "hunter:git_history",
+      "iteration": 0,
+      "opens_questions": [],
+      "supports_entries": [],
+      "contradicts_entries": [
+        "e181"
+      ],
+      "supersedes_entries": [],
+      "addresses_signals": []
+    },
+    {
+      "id": "e191",
+      "type": "observation",
+      "label": "git_history: searched",
+      "content": "Removed as unused on 2025-02-10 and restored on 2025-06-17. The supplier's download is external, so it is documented only in the commit message. Used only in June, so a log window that misses June would show no traffic.",
+      "source": {
+        "document": "doc_6",
+        "section": "",
+        "evidence": "1 files"
+      },
+      "confidence": 0.9,
+      "status": "active",
+      "tags": [
+        "complete",
+        "search:git_history"
+      ],
+      "created_by": "hunter:git_history",
+      "iteration": 0,
+      "opens_questions": [],
+      "supports_entries": [],
+      "contradicts_entries": [],
+      "supersedes_entries": [],
+      "addresses_signals": [
+        "s115"
+      ]
+    }
+  ],
+  "signals": [
+    {
+      "id": "s110",
+      "type": "question",
+      "content": "Does anything in schedules still need GET suppliers/rebateStatement?",
+      "origin_entry": "",
+      "priority": "critical",
+      "status": "addressed",
+      "addressed_by": "e183",
+      "iteration_created": 0
+    },
+    {
+      "id": "s111",
+      "type": "question",
+      "content": "Does anything in dynamic_routes still need GET suppliers/rebateStatement?",
+      "origin_entry": "",
+      "priority": "critical",
+      "status": "addressed",
+      "addressed_by": "e185",
+      "iteration_created": 0
+    },
+    {
+      "id": "s112",
+      "type": "question",
+      "content": "Does anything in templates still need GET suppliers/rebateStatement?",
+      "origin_entry": "",
+      "priority": "critical",
+      "status": "addressed",
+      "addressed_by": "e186",
+      "iteration_created": 0
+    },
+    {
+      "id": "s113",
+      "type": "question",
+      "content": "Does anything in clients still need GET suppliers/rebateStatement?",
+      "origin_entry": "",
+      "priority": "critical",
+      "status": "addressed",
+      "addressed_by": "e187",
+      "iteration_created": 0
+    },
+    {
+      "id": "s114",
+      "type": "question",
+      "content": "Does anything in docs still need GET suppliers/rebateStatement?",
+      "origin_entry": "",
+      "priority": "critical",
+      "status": "addressed",
+      "addressed_by": "e189",
+      "iteration_created": 0
+    },
+    {
+      "id": "s115",
+      "type": "question",
+      "content": "Does anything in git_history still need GET suppliers/rebateStatement?",
+      "origin_entry": "",
+      "priority": "critical",
+      "status": "addressed",
+      "addressed_by": "e191",
+      "iteration_created": 0
+    },
+    {
+      "id": "s116",
+      "type": "source_gap",
+      "content": ".last-rites/git-history.txt:49 may run less often than 90 days of logs can show",
+      "origin_entry": "e184",
+      "priority": "critical",
+      "status": "open",
+      "addressed_by": null,
+      "iteration_created": 0
+    }
+  ],
+  "documents": [
+    {
+      "id": "doc_1",
+      "name": "schedules",
+      "text": "ops/bin/backup-db.sh\nops/bin/fetch.sh\nops/bin/rotate-logs.sh\nops/crontab\nops/worker/jobs.php\nops/worker/worker.php",
+      "sections": [],
+      "sections_read": [],
+      "read_status": "fully_read"
+    },
+    {
+      "id": "doc_2",
+      "name": "dynamic_routes",
+      "text": "app/.htaccess\napp/Commands/EnvProvision.php\napp/Common.php\napp/Config/App.php\napp/Config/Autoload.php\napp/Config/Boot/development.php\napp/Config/Boot/production.php\napp/Config/Boot/testing.php\napp/Config/CURLRequest.php\napp/Config/Cache.php\napp/Config/Constants.php\napp/Config/ContentSecurityPolicy.php\napp/Config/Cookie.php\napp/Config/Cors.php\napp/Config/Database.php\napp/Config/DocTypes.php\napp/Config/Email.php\napp/Config/Encryption.php\napp/Config/Events.php\napp/Config/Exceptions.php\napp/Config/Feature.php\napp/Config/Filters.php\napp/Config/ForeignCharacters.php\napp/Config/Format.php\napp/Config/Generators.php\napp/Config/Honeypot.php\napp/Config/Hostnames.php\napp/Config/Images.php\napp/Config/Kint.php\napp/Config/Logger.php\napp/Config/Migrations.php\napp/Config/Mimes.php\napp/Config/Modules.php\napp/Config/OSPOS.php\napp/Config/Optimize.php\napp/Config/Pager.php\napp/Config/Paths.php\napp/Config/Publisher.php\napp/Config/ReportPermissions.php\napp/Config/Routes.php\napp/Config/Routing.php\napp/Config/Security.php\napp/Config/SecurityEnv.php\napp/Config/Services.php\napp/Config/Session.php\napp/Config/Toolbar.php\napp/Config/UserAgents.php\napp/Config/Validation/OSPOSRules.php\napp/Config/Validation.php\napp/Config/View.php\napp/Config/WorkerMode.php\napp/Controllers/Attributes.php\napp/Controllers/BaseController.php\napp/Controllers/Cashups.php\napp/Controllers/Config.php\napp/Controllers/Customers.php\napp/Controllers/Employees.php\napp/Controllers/Expenses.php\napp/Controllers/Expenses_categories.php\napp/Controllers/Giftcards.php\napp/Controllers/Home.php\napp/Controllers/Item_kits.php\napp/Controllers/Items.php\napp/Controllers/Login.php\napp/Controllers/Messages.php\napp/Controllers/No_access.php\napp/Controllers/Office.php\napp/Controllers/Persons.php\napp/Controllers/Receivings.php\napp/Controllers/Reports.php\napp/Controllers/Sales.php\napp/Controllers/Secure_Controller.php\napp/Controllers/Suppliers.php\napp/Controllers/Tax_categories.php\napp/Controllers/Tax_codes.php\napp/Controllers/Tax_jurisdictions.php\napp/Controllers/Taxes.php\napp/Controllers/index.html\napp/Database/Dockerfile\napp/Database/Migrations/.gitkeep\napp/Database/Migrations/20170501000000_initial_schema.php\napp/Database/Migrations/20170501150000_upgrade_to_3_1_1.php\napp/Database/Migrations/20170502221506_sales_tax_data.php\napp/Database/Migrations/20180225100000_upgrade_to_3_2_0.php\napp/Database/Migrations/20180501100000_upgrade_to_3_2_1.php\napp/Database/Migrations/20181015100000_attributes.php\napp/Database/Migrations/20190111270000_upgrade_to_3_3_0.php\napp/Database/Migrations/20190129212600_indiagst.php\napp/Database/Migrations/20190213210000_indiagst1.php\napp/Database/Migrations/20190220210000_indiagst2.php\napp/Database/Migrations/20190301124900_decimal_attribute_type.php\napp/Database/Migrations/20190317102600_add_iso_4217.php\napp/Database/Migrations/20190427100000_paymenttracking.php\napp/Database/Migrations/20190502100000_refundtracking.php\napp/Database/Migrations/20190612100000_dbfix.php\napp/Database/Migrations/20190615100000_fix_attribute_datetime.php\napp/Database/Migrations/20190712150200_fix_empty_reports.php\napp/Database/Migrations/20191008100000_receipttaxindicator.php\napp/Database/Migrations/20191231100000_paymentdatefix.php\napp/Database/Migrations/20200125100000_saleschangeprice.php\napp/Database/Migrations/20200202000000_taxamount.php\napp/Database/Migrations/20200215100000_taxgroupconstraint.php\napp/Database/Migrations/20200508000000_image_upload_defaults.php\napp/Database/Migrations/20200819000000_modify_attr_links_constraint.php\napp/Database/Migrations/20201108100000_cashrounding.php\napp/Database/Migrations/20201110000000_add_item_kit_number.php\napp/Database/Migrations/20210103000000_modify_session_datatype.php\napp/Database/Migrations/20210422000000_database_optimizations.php\napp/Database/Migrations/20210422000001_remove_duplicate_links.php\napp/Database/Migrations/20210714140000_move_expenses_categories.php\napp/Database/Migrations/20220127000000_convertToCI4.php\napp/Database/Migrations/20230307000000_int_to_tinyint.php\napp/Database/Migrations/20230412000000_add_missing_config.php\napp/Database/Migrations/20230412000001_drop_account_number_index.php\napp/Database/Migrations/20240319000000_Migration_Convert_Barcode_Types.php\napp/Database/Migrations/20240630000001_fix_keys_for_db_upgrade.php\napp/Database/Migrations/20240826000000_fix_duplicate_attributes.php\napp/Database/Migrations/20250213000000_fix_attributes_cascading_delete.php\napp/Database/Migrations/20250425000000_sessions_migration.php\napp/Database/Migrations/20250519000000_MigrationOptimizationIndices.php\napp/Database/Migrations/20250521000000_FixImageFilenameSpaces.php\napp/Database/Migrations/20250522000000_AttributeLinksUniqueConstraint.php\napp/Database/Migrations/20250716170000_MissingConfigKeys.php\napp/Database/Migrations/20250729170000_NullableTaxCategoryId.php\napp/Database/Migrations/20260405000000_Mysql84Utf8mb4Conversion.php\napp/Database/Migrations/20260506000000_AddShortcutKeys.php\napp/Database/Migrations/20261023000000_AddStockLocationDefaultAndSortOrder.php\napp/Database/Migrations/20261130000000_AlignDatabaseCollation.php\napp/Database/Migrations/sqlscripts/3.0.2_to_3.1.1.sql\napp/Database/Migrations/sqlscripts/3.1.1_to_3.2.0.sql\napp/Database/Migrations/sqlscripts/3.2.0_to_3.2.1.sql\napp/Database/Migrations/sqlscripts/3.2.1_to_3.3.0.sql\napp/Database/Migrations/sqlscripts/3.3.0_add_iso_4217.sql\napp/Database/Migrations/sqlscripts/3.3.0_attributes.sql\napp/Database/Migrations/sqlscripts/3.3.0_dbfix.sql\napp/Database/Migrations/sqlscripts/3.3.0_decimal_attribute_type.sql\napp/Database/Migrations/sqlscripts/3.3.0_fix_attribute_datetime.sql\napp/Database/Migrations/sqlscripts/3.3.0_indiagst.sql\napp/Database/Migrations/sqlscripts/3.3.0_indiagst1.sql\napp/Database/Migrations/sqlscripts/3.3.0_indiagst2.sql\napp/Database/Migrations/sqlscripts/3.3.0_paymenttracking.sql\napp/Database/Migrations/sqlscripts/3.3.0_refundtracking.sql\napp/Database/Migrations/sqlscripts/3.3.2_modify_attr_links_constraint.sql\napp/Database/Migrations/sqlscripts/3.3.2_paymentdatefix.sql\napp/Database/Migrations/sqlscripts/3.3.2_saleschangeprice.sql\napp/Database/Migrations/sqlscripts/3.3.3_add_kits_item_number.sql\napp/Database/Migrations/sqlscripts/3.3.4_modify_session_datatype.sql\napp/Database/Migrations/sqlscripts/3.4.0_CI4Conversion.sql\napp/Database/Migrations/sqlscripts/3.4.0_attribute_links_unique_constraint.sql\napp/Database/Migrations/sqlscripts/3.4.0_database_optimizations.sql\napp/Database/Migrations/sqlscripts/3.4.1_attribute_links_unique_constraint.sql\napp/Database/Migrations/sqlscripts/3.4.1_migrate_sessions_table.sql\napp/Database/Migrations/sqlscripts/3.4.2_missing_config_keys.sql\napp/Database/Migrations/sqlscripts/3.4.2_nullable_tax_category_id.sql\napp/Database/Migrations/sqlscripts/3.4.3_mysql84_utf8mb4_conversion.sql\napp/Database/Migrations/sqlscripts/initial_schema.sql\napp/Database/Migrations/sqlscripts/pre-3.0.2/2.0_to_2.1.sql\napp/Database/Migrations/sqlscripts/pre-3.0.2/2.1_to_2.2.sql\napp/Database/Migrations/sqlscripts/pre-3.0.2/2.2.1_to_2.2.2.sql\napp/Database/Migrations/sqlscripts/pre-3.0.2/2.2.2_to_2.3.sql\napp/Database/Migrations/sqlscripts/pre-3.0.2/2.3.1_to_2.3.2.sql\napp/Database/Migrations/sqlscripts/pre-3.0.2/2.3.2_to_2.3.3.sql\napp/Database/Migrations/sqlscripts/pre-3.0.2/2.3.4_to_2.4.sql\napp/Database/Migrations/sqlscripts/pre-3.0.2/2.3_migrate_locations.sql\napp/Database/Migrations/sqlscripts/pre-3.0.2/2.3_to_2.3.1.sql\napp/Database/Migrations/sqlscripts/pre-3.0.2/2.4_to_3.0.sql\napp/Database/Migrations/sqlscripts/pre-3.0.2/phppos_migrate.sql\napp/Database/Migrations/sqlscripts/pre-3.0.2/rename_tables.sql\napp/Database/Seeds/.gitkeep\napp/Database/Seeds/TestDatabaseBootstrapSeeder.php\napp/Database/content/message_templates.sql\napp/Database/docker_mysql.cnf\napp/Database/resetdatabase.sh\napp/Events/Db_log.php\napp/Events/Load_config.php\napp/Events/Method.php\napp/Filters/.gitkeep\napp/Filters/IsLoggedIn.php\napp/Filters/Throttle.php\napp/Helpers/.gitkeep\napp/Helpers/attribute_helper.php\napp/Helpers/dompdf_helper.php\napp/Helpers/importfile_helper.php\napp/Helpers/index.html\napp/Helpers/locale_helper.php\napp/Helpers/migration_helper.php\napp/Helpers/report_helper.php\napp/Helpers/sale_helper.php\napp/Helpers/security_helper.php\napp/Helpers/tabular_helper.php\napp/Helpers/tax_helper.php\napp/Helpers/url_helper.php\napp/Language/.gitkeep\napp/Language/.htaccess\napp/Language/Language code definition\napp/Language/ar-EG/Attributes.php\napp/Language/ar-EG/Bootstrap_tables.php\napp/Language/ar-EG/Calendar.php\napp/Language/ar-EG/Cashups.php\napp/Language/ar-EG/Common.php\napp/Language/ar-EG/Config.php\napp/Language/ar-EG/Customers.php\napp/Language/ar-EG/Datepicker.php\napp/Language/ar-EG/Employees.php\napp/Language/ar-EG/Enum.php\napp/Language/ar-EG/Error.php\napp/Language/ar-EG/Expenses.php\napp/Language/ar-EG/Expenses_categories.php\napp/Language/ar-EG/Giftcards.php\napp/Language/ar-EG/Item_kits.php\napp/Language/ar-EG/Items.php\napp/Language/ar-EG/Login.php\napp/Language/ar-EG/Messages.php\napp/Language/ar-EG/Module.php\napp/Language/ar-EG/Receivings.php\napp/Language/ar-EG/Reports.php\napp/Language/ar-EG/Sales.php\napp/Language/ar-EG/Suppliers.php\napp/Language/ar-EG/Taxes.php\napp/Language/ar-EG/index.html\napp/Language/ar-LB/Attributes.php\napp/Language/ar-LB/Bootstrap_tables.php\napp/Language/ar-LB/Calendar.php\napp/Language/ar-LB/Cashups.php\napp/Language/ar-LB/Common.php\napp/Language/ar-LB/Config.php\napp/Language/ar-LB/Customers.php\napp/Language/ar-LB/Datepicker.php\napp/Language/ar-LB/Employees.php\napp/Language/ar-LB/Enum.php\napp/Language/ar-LB/Error.php\napp/Language/ar-LB/Expenses.php\napp/Language/ar-LB/Expenses_categories.php\napp/Language/ar-LB/Giftcards.php\napp/Language/ar-LB/Item_kits.php\napp/Language/ar-LB/Items.php\napp/Language/ar-LB/Login.php\napp/Language/ar-LB/Messages.php\napp/Language/ar-LB/Module.php\napp/Language/ar-LB/Receivings.php\napp/Language/ar-LB/Reports.php\napp/Language/ar-LB/Sales.php\napp/Language/ar-LB/Suppliers.php\napp/Language/ar-LB/Taxes.php\napp/Language/ar-LB/index.html\napp/Language/az/Attributes.php\napp/Language/az/Bootstrap_tables.php\napp/Language/az/Calendar.php\napp/Language/az/Cashups.php\napp/Language/az/Common.php\napp/Language/az/Config.php\napp/Language/az/Customers.php\napp/Language/az/Datepicker.php\napp/Language/az/Employees.php\napp/Language/az/Enum.php\napp/Language/az/Error.php\napp/Language/az/Expenses.php\napp/Language/az/Expenses_categories.php\napp/Language/az/Giftcards.php\napp/Language/az/Item_kits.php\napp/Language/az/Items.php\napp/Language/az/Login.php\napp/Language/az/Messages.php\napp/Language/az/Module.php\napp/Language/az/Receivings.php\napp/Language/az/Reports.php\napp/Language/az/Sales.php\napp/Language/az/Suppliers.php\napp/Language/az/Taxes.php\napp/Language/az/index.html\napp/Language/bg/Attributes.php\napp/Language/bg/Bootstrap_tables.php\napp/Language/bg/Calendar.php\napp/Language/bg/Cashups.php\napp/Language/bg/Common.php\napp/Language/bg/Config.php\napp/Language/bg/Customers.php\napp/Language/bg/Datepicker.php\napp/Language/bg/Employees.php\napp/Language/bg/Enum.php\napp/Language/bg/Error.php\napp/Language/bg/Expenses.php\napp/Language/bg/Expenses_categories.php\napp/Language/bg/Giftcards.php\napp/Language/bg/Item_kits.php\napp/Language/bg/Items.php\napp/Language/bg/Login.php\napp/Language/bg/Messages.php\napp/Language/bg/Module.php\napp/Language/bg/Receivings.php\napp/Language/bg/Reports.php\napp/Language/bg/Sales.php\napp/Language/bg/Suppliers.php\napp/Language/bg/Taxes.php\napp/Language/bg/index.html\napp/Language/bs/Attributes.php\napp/Language/bs/Bootstrap_tables.php\napp/Language/bs/Calendar.php\napp/Language/bs/Cashups.php\napp/Language/bs/Common.php\napp/Language/bs/Config.php\napp/Language/bs/Customers.php\napp/Language/bs/Datepicker.php\napp/Language/bs/Employees.php\napp/Language/bs/Enum.php\napp/Language/bs/Error.php\napp/Language/bs/Expenses.php\napp/Language/bs/Expenses_categories.php\napp/Language/bs/Giftcards.php\napp/Language/bs/Item_kits.php\napp/Language/bs/Items.php\napp/Language/bs/Login.php\napp/Language/bs/Messages.php\napp/Language/bs/Module.php\napp/Language/bs/Receivings.php\napp/Language/bs/Reports.php\napp/Language/bs/Sales.php\napp/Language/bs/Suppliers.php\napp/Language/bs/Taxes.php\napp/Language/bs/index.html\napp/Language/ckb/Attributes.php\napp/Language/ckb/Bootstrap_tables.php\napp/Language/ckb/Calendar.php\napp/Language/ckb/Cashups.php\napp/Language/ckb/Common.php\napp/Language/ckb/Config.php\napp/Language/ckb/Customers.php\napp/Language/ckb/Datepicker.php\napp/Language/ckb/Employees.php\napp/Language/ckb/Enum.php\napp/Language/ckb/Error.php\napp/Language/ckb/Expenses.php\napp/Language/ckb/Expenses_categories.php\napp/Language/ckb/Giftcards.php\napp/Language/ckb/Item_kits.php\napp/Language/ckb/Items.php\napp/Language/ckb/Login.php\napp/Language/ckb/Messages.php\napp/Language/ckb/Module.php\napp/Language/ckb/Receivings.php\napp/Language/ckb/Reports.php\napp/Language/ckb/Sales.php\napp/Language/ckb/Suppliers.php\napp/Language/ckb/Taxes.php\napp/Language/cs/Attributes.php\napp/Language/cs/Bootstrap_tables.php\napp/Language/cs/Calendar.php\napp/Language/cs/Cashups.php\napp/Language/cs/Common.php\napp/Language/cs/Config.php\napp/Language/cs/Customers.php\napp/Language/cs/Datepicker.php\napp/Language/cs/Employees.php\napp/Language/cs/Enum.php\napp/Language/cs/Error.php\napp/Language/cs/Expenses.php\napp/Language/cs/Expenses_categories.php\napp/Language/cs/Giftcards.php\napp/Language/cs/Item_kits.php\napp/Language/cs/Items.php\napp/Language/cs/Login.php\napp/Language/cs/Messages.php\napp/Language/cs/Module.php\napp/Language/cs/Receivings.php\napp/Language/cs/Reports.php\napp/Language/cs/Sales.php\napp/Language/cs/Suppliers.php\napp/Language/cs/Taxes.php\napp/Language/da/Attributes.php\napp/Language/da/Bootstrap_tables.php\napp/Language/da/Calendar.php\napp/Language/da/Cashups.php\napp/Language/da/Common.php\napp/Language/da/Config.php\napp/Language/da/Customers.php\napp/Language/da/Datepicker.php\napp/Language/da/Employees.php\napp/Language/da/Enum.php\napp/Language/da/Error.php\napp/Language/da/Expenses.php\napp/Language/da/Expenses_categories.php\napp/Language/da/Giftcards.php\napp/Language/da/Item_kits.php\napp/Language/da/Items.php\napp/Language/da/Login.php\napp/Language/da/Messages.php\napp/Language/da/Module.php\napp/Language/da/Receivings.php\napp/Language/da/Reports.php\napp/Language/da/Sales.php\napp/Language/da/Suppliers.php\napp/Language/da/Taxes.php\napp/Language/de-CH/Attributes.php\napp/Language/de-CH/Bootstrap_tables.php\napp/Language/de-CH/Calendar.php\napp/Language/de-CH/Cashups.php\napp/Language/de-CH/Common.php\napp/Language/de-CH/Config.php\napp/Language/de-CH/Customers.php\napp/Language/de-CH/Datepicker.php\napp/Language/de-CH/Employees.php\napp/Language/de-CH/Enum.php\napp/Language/de-CH/Error.php\napp/Language/de-CH/Expenses.php\napp/Language/de-CH/Expenses_categories.php\napp/Language/de-CH/Giftcards.php\napp/Language/de-CH/Item_kits.php\napp/Language/de-CH/Items.php\napp/Language/de-CH/Login.php\napp/Language/de-CH/Messages.php\napp/Language/de-CH/Module.php\napp/Language/de-CH/Receivings.php\napp/Language/de-CH/Reports.php\napp/Language/de-CH/Sales.php\napp/Language/de-CH/Suppliers.php\napp/Language/de-CH/Taxes.php\napp/Language/de-CH/index.html\napp/Language/de-DE/Attributes.php\napp/Language/de-DE/Bootstrap_tables.php\napp/Language/de-DE/Calendar.php\napp/Language/de-DE/Cashups.php\napp/Language/de-DE/Common.php\napp/Language/de-DE/Config.php\napp/Language/de-DE/Customers.php\napp/Language/de-DE/Datepicker.php\napp/Language/de-DE/Employees.php\napp/Language/de-DE/Enum.php\napp/Language/de-DE/Error.php\napp/Language/de-DE/Expenses.php\napp/Language/de-DE/Expenses_categories.php\napp/Language/de-DE/Giftcards.php\napp/Language/de-DE/Item_kits.php\napp/Language/de-DE/Items.php\napp/Language/de-DE/Login.php\napp/Language/de-DE/Messages.php\napp/Language/de-DE/Module.php\napp/Language/de-DE/Receivings.php\napp/Language/de-DE/Reports.php\napp/Language/de-DE/Sales.php\napp/Language/de-DE/Suppliers.php\napp/Language/de-DE/Taxes.php\napp/Language/de-DE/index.html\napp/Language/el/Attributes.php\napp/Language/el/Bootstrap_tables.php\napp/Language/el/Calendar.php\napp/Language/el/Cashups.php\napp/Language/el/Common.php\napp/Language/el/Config.php\napp/Language/el/Customers.php\napp/Language/el/Datepicker.php\napp/Language/el/Employees.php\napp/Language/el/Enum.php\napp/Language/el/Error.php\napp/Language/el/Expenses.php\napp/Language/el/Expenses_categories.php\napp/Language/el/Giftcards.php\napp/Language/el/Item_kits.php\napp/Language/el/Items.php\napp/Language/el/Login.php\napp/Language/el/Messages.php\napp/Language/el/Module.php\napp/Language/el/Receivings.php\napp/Language/el/Reports.php\napp/Language/el/Sales.php\napp/Language/el/Suppliers.php\napp/Language/el/Taxes.php\napp/Language/en/Attributes.php\napp/Language/en/Bootstrap_tables.php\napp/Language/en/Calendar.php\napp/Language/en/Cashups.php\napp/Language/en/Common.php\napp/Language/en/Config.php\napp/Language/en/Customers.php\napp/Language/en/Datepicker.php\napp/Language/en/Employees.php\napp/Language/en/Enum.php\napp/Language/en/Error.php\napp/Language/en/Expenses.php\napp/Language/en/Expenses_categories.php\napp/Language/en/Giftcards.php\napp/Language/en/Item_kits.php\napp/Language/en/Items.php\napp/Language/en/Login.php\napp/Language/en/Messages.php\napp/Language/en/Module.php\napp/Language/en/Receivings.php\napp/Language/en/Reports.php\napp/Language/en/Sales.php\napp/Language/en/Suppliers.php\napp/Language/en/Taxes.php\napp/Language/en-GB/Attributes.php\napp/Language/en-GB/Bootstrap_tables.php\napp/Language/en-GB/Calendar.php\napp/Language/en-GB/Cashups.php\napp/Language/en-GB/Common.php\napp/Language/en-GB/Config.php\napp/Language/en-GB/Customers.php\napp/Language/en-GB/Datepicker.php\napp/Language/en-GB/Employees.php\napp/Language/en-GB/Enum.php\napp/Language/en-GB/Error.php\napp/Language/en-GB/Expenses.php\napp/Language/en-GB/Expenses_categories.php\napp/Language/en-GB/Giftcards.php\napp/Language/en-GB/Item_kits.php\napp/Language/en-GB/Items.php\napp/Language/en-GB/Login.php\napp/Language/en-GB/Messages.php\napp/Language/en-GB/Module.php\napp/Language/en-GB/Receivings.php\napp/Language/en-GB/Reports.php\napp/Language/en-GB/Sales.php\napp/Language/en-GB/Suppliers.php\napp/Language/en-GB/Taxes.php\napp/Language/en-GB/index.html\napp/Language/es-ES/Attributes.php\napp/Language/es-ES/Bootstrap_tables.php\napp/Language/es-ES/Calendar.php\napp/Language/es-ES/Cashups.php\napp/Language/es-ES/Common.php\napp/Language/es-ES/Config.php\napp/Language/es-ES/Customers.php\napp/Language/es-ES/Datepicker.php\napp/Language/es-ES/Employees.php\napp/Language/es-ES/Enum.php\napp/Language/es-ES/Error.php\napp/Language/es-ES/Expenses.php\napp/Language/es-ES/Expenses_categories.php\napp/Language/es-ES/Giftcards.php\napp/Language/es-ES/Item_kits.php\napp/Language/es-ES/Items.php\napp/Language/es-ES/Login.php\napp/Language/es-ES/Messages.php\napp/Language/es-ES/Module.php\napp/Language/es-ES/Receivings.php\napp/Language/es-ES/Reports.php\napp/Language/es-ES/Sales.php\napp/Language/es-ES/Suppliers.php\napp/Language/es-ES/Taxes.php\napp/Language/es-ES/index.html\napp/Language/es-MX/Attributes.php\napp/Language/es-MX/Bootstrap_tables.php\napp/Language/es-MX/Calendar.php\napp/Language/es-MX/Cashups.php\napp/Language/es-MX/Common.php\napp/Language/es-MX/Config.php\napp/Language/es-MX/Customers.php\napp/Language/es-MX/Datepicker.php\napp/Language/es-MX/Employees.php\napp/Language/es-MX/Enum.php\napp/Language/es-MX/Error.php\napp/Language/es-MX/Expenses.php\napp/Language/es-MX/Expenses_categories.php\napp/Language/es-MX/Giftcards.php\napp/Language/es-MX/Item_kits.php\napp/Language/es-MX/Items.php\napp/Language/es-MX/Login.php\napp/Language/es-MX/Messages.php\napp/Language/es-MX/Module.php\napp/Language/es-MX/Receivings.php\napp/Language/es-MX/Reports.php\napp/Language/es-MX/Sales.php\napp/Language/es-MX/Suppliers.php\napp/Language/es-MX/Taxes.php\napp/Language/fa/Attributes.php\napp/Language/fa/Bootstrap_tables.php\napp/Language/fa/Calendar.php\napp/Language/fa/Cashups.php\napp/Language/fa/Common.php\napp/Language/fa/Config.php\napp/Language/fa/Customers.php\napp/Language/fa/Datepicker.php\napp/Language/fa/Employees.php\napp/Language/fa/Enum.php\napp/Language/fa/Error.php\napp/Language/fa/Expenses.php\napp/Language/fa/Expenses_categories.php\napp/Language/fa/Giftcards.php\napp/Language/fa/Item_kits.php\napp/Language/fa/Items.php\napp/Language/fa/Login.php\napp/Language/fa/Messages.php\napp/Language/fa/Module.php\napp/Language/fa/Receivings.php\napp/Language/fa/Reports.php\napp/Language/fa/Sales.php\napp/Language/fa/Suppliers.php\napp/Language/fa/Taxes.php\napp/Language/fa/index.html\napp/Language/fr/Attributes.php\napp/Language/fr/Bootstrap_tables.php\napp/Language/fr/Calendar.php\napp/Language/fr/Cashups.php\napp/Language/fr/Common.php\napp/Language/fr/Config.php\napp/Language/fr/Customers.php\napp/Language/fr/Datepicker.php\napp/Language/fr/Employees.php\napp/Language/fr/Enum.php\napp/Language/fr/Error.php\napp/Language/fr/Expenses.php\napp/Language/fr/Expenses_categories.php\napp/Language/fr/Giftcards.php\napp/Language/fr/Item_kits.php\napp/Language/fr/Items.php\napp/Language/fr/Login.php\napp/Language/fr/Messages.php\napp/Language/fr/Module.php\napp/Language/fr/Receivings.php\napp/Language/fr/Reports.php\napp/Language/fr/Sales.php\napp/Language/fr/Suppliers.php\napp/Language/fr/Taxes.php\napp/Language/fr/index.html\napp/Language/he/Attributes.php\napp/Language/he/Bootstrap_tables.php\napp/Language/he/Calendar.php\napp/Language/he/Cashups.php\napp/Language/he/Common.php\napp/Language/he/Config.php\napp/Language/he/Customers.php\napp/Language/he/Datepicker.php\napp/Language/he/Employees.php\napp/Language/he/Enum.php\napp/Language/he/Error.php\napp/Language/he/Expenses.php\napp/Language/he/Expenses_categories.php\napp/Language/he/Giftcards.php\napp/Language/he/Item_kits.php\napp/Language/he/Items.php\napp/Language/he/Login.php\napp/Language/he/Messages.php\napp/Language/he/Module.php\napp/Language/he/Receivings.php\napp/Language/he/Reports.php\napp/Language/he/Sales.php\napp/Language/he/Suppliers.php\napp/Language/he/Taxes.php\napp/Language/hr/Attributes.php\napp/Language/hr/Bootstrap_tables.php\napp/Language/hr/Calendar.php\napp/Language/hr/Cashups.php\napp/Language/hr/Common.php\napp/Language/hr/Config.php\napp/Language/hr/Customers.php\napp/Language/hr/Datepicker.php\napp/Language/hr/Employees.php\napp/Language/hr/Enum.php\napp/Language/hr/Error.php\napp/Language/hr/Expenses.php\napp/Language/hr/Expenses_categories.php\napp/Language/hr/Giftcards.php\napp/Language/hr/Item_kits.php\napp/Language/hr/Items.php\napp/Language/hr/Login.php\napp/Language/hr/Messages.php\napp/Language/hr/Module.php\napp/Language/hr/Receivings.php\napp/Language/hr/Reports.php\napp/Language/hr/Sales.php\napp/Language/hr/Suppliers.php\napp/Language/hr/Taxes.php\napp/Language/hr/index.html\napp/Language/hu/Attributes.php\napp/Language/hu/Bootstrap_tables.php\napp/Language/hu/Calendar.php\napp/Language/hu/Cashups.php\napp/Language/hu/Common.php\napp/Language/hu/Config.php\napp/Language/hu/Customers.php\napp/Language/hu/Datepicker.php\napp/Language/hu/Employees.php\napp/Language/hu/Enum.php\napp/Language/hu/Error.php\napp/Language/hu/Expenses.php\napp/Language/hu/Expenses_categories.php\napp/Language/hu/Giftcards.php\napp/Language/hu/Item_kits.php\napp/Language/hu/Items.php\napp/Language/hu/Login.php\napp/Language/hu/Messages.php\napp/Language/hu/Module.php\napp/Language/hu/Receivings.php\napp/Language/hu/Reports.php\napp/Language/hu/Sales.php\napp/Language/hu/Suppliers.php\napp/Language/hu/Taxes.php\napp/Language/hu/index.html\napp/Language/hy/Attributes.php\napp/Language/hy/Bootstrap_tables.php\napp/Language/hy/Calendar.php\napp/Language/hy/Cashups.php\napp/Language/hy/Common.php\napp/Language/hy/Config.php\napp/Language/hy/Customers.php\napp/Language/hy/Datepicker.php\napp/Language/hy/Employees.php\napp/Language/hy/Enum.php\napp/Language/hy/Error.php\napp/Language/hy/Expenses.php\napp/Language/hy/Expenses_categories.php\napp/Language/hy/Giftcards.php\napp/Language/hy/Item_kits.php\napp/Language/hy/Items.php\napp/Language/hy/Login.php\napp/Language/hy/Messages.php\napp/Language/hy/Module.php\napp/Language/hy/Receivings.php\napp/Language/hy/Reports.php\napp/Language/hy/Sales.php\napp/Language/hy/Suppliers.php\napp/Language/hy/Taxes.php\napp/Language/id/Attributes.php\napp/Language/id/Bootstrap_tables.php\napp/Language/id/Calendar.php\napp/Language/id/Cashups.php\napp/Language/id/Common.php\napp/Language/id/Config.php\napp/Language/id/Customers.php\napp/Language/id/Datepicker.php\napp/Language/id/Employees.php\napp/Language/id/Enum.php\napp/Language/id/Error.php\napp/Language/id/Expenses.php\napp/Language/id/Expenses_categories.php\napp/Language/id/Giftcards.php\napp/Language/id/Item_kits.php\napp/Language/id/Items.php\napp/Language/id/Login.php\napp/Language/id/Messages.php\napp/Language/id/Module.php\napp/Language/id/Receivings.php\napp/Language/id/Reports.php\napp/Language/id/Sales.php\napp/Language/id/Suppliers.php\napp/Language/id/Taxes.php\napp/Language/id/index.html\napp/Language/it/Attributes.php\napp/Language/it/Bootstrap_tables.php\napp/Language/it/Calendar.php\napp/Language/it/Cashups.php\napp/Language/it/Common.php\napp/Language/it/Config.php\napp/Language/it/Customers.php\napp/Language/it/Datepicker.php\napp/Language/it/Employees.php\napp/Language/it/Enum.php\napp/Language/it/Error.php\napp/Language/it/Expenses.php\napp/Language/it/Expenses_categories.php\napp/Language/it/Giftcards.php\napp/Language/it/Item_kits.php\napp/Language/it/Items.php\napp/Language/it/Login.php\napp/Language/it/Messages.php\napp/Language/it/Module.php\napp/Language/it/Receivings.php\napp/Language/it/Reports.php\napp/Language/it/Sales.php\napp/Language/it/Suppliers.php\napp/Language/it/Taxes.php\napp/Language/it/index.html\napp/Language/ka/Attributes.php\napp/Language/ka/Bootstrap_tables.php\napp/Language/ka/Calendar.php\napp/Language/ka/Cashups.php\napp/Language/ka/Common.php\napp/Language/ka/Config.php\napp/Language/ka/Customers.php\napp/Language/ka/Datepicker.php\napp/Language/ka/Employees.php\napp/Language/ka/Enum.php\napp/Language/ka/Error.php\napp/Language/ka/Expenses.php\napp/Language/ka/Expenses_categories.php\napp/Language/ka/Giftcards.php\napp/Language/ka/Item_kits.php\napp/Language/ka/Items.php\napp/Language/ka/Login.php\napp/Language/ka/Messages.php\napp/Language/ka/Module.php\napp/Language/ka/Receivings.php\napp/Language/ka/Reports.php\napp/Language/ka/Sales.php\napp/Language/ka/Suppliers.php\napp/Language/ka/Taxes.php\napp/Language/km/Attributes.php\napp/Language/km/Bootstrap_tables.php\napp/Language/km/Calendar.php\napp/Language/km/Cashups.php\napp/Language/km/Common.php\napp/Language/km/Config.php\napp/Language/km/Customers.php\napp/Language/km/Datepicker.php\napp/Language/km/Employees.php\napp/Language/km/Enum.php\napp/Language/km/Error.php\napp/Language/km/Expenses.php\napp/Language/km/Expenses_categories.php\napp/Language/km/Giftcards.php\napp/Language/km/Item_kits.php\napp/Language/km/Items.php\napp/Language/km/Login.php\napp/Language/km/Messages.php\napp/Language/km/Module.php\napp/Language/km/Receivings.php\napp/Language/km/Reports.php\napp/Language/km/Sales.php\napp/Language/km/Suppliers.php\napp/Language/km/Taxes.php\napp/Language/km/index.html\napp/Language/lo/Attributes.php\napp/Language/lo/Bootstrap_tables.php\napp/Language/lo/Calendar.php\napp/Language/lo/Cashups.php\napp/Language/lo/Common.php\napp/Language/lo/Config.php\napp/Language/lo/Customers.php\napp/Language/lo/Datepicker.php\napp/Language/lo/Employees.php\napp/Language/lo/Enum.php\napp/Language/lo/Error.php\napp/Language/lo/Expenses.php\napp/Language/lo/Expenses_categories.php\napp/Language/lo/Giftcards.php\napp/Language/lo/Item_kits.php\napp/Language/lo/Items.php\napp/Language/lo/Login.php\napp/Language/lo/Messages.php\napp/Language/lo/Module.php\napp/Language/lo/Receivings.php\napp/Language/lo/Reports.php\napp/Language/lo/Sales.php\napp/Language/lo/Suppliers.php\napp/Language/lo/Taxes.php\napp/Language/lo/index.html\napp/Language/ml/Attributes.php\napp/Language/ml/Bootstrap_tables.php\napp/Language/ml/Calendar.php\napp/Language/ml/Cashups.php\napp/Language/ml/Common.php\napp/Language/ml/Config.php\napp/Language/ml/Customers.php\napp/Language/ml/Datepicker.php\napp/Language/ml/Employees.php\napp/Language/ml/Enum.php\napp/Language/ml/Error.php\napp/Language/ml/Expenses.php\napp/Language/ml/Expenses_categories.php\napp/Language/ml/Giftcards.php\napp/Language/ml/Item_kits.php\napp/Language/ml/Items.php\napp/Language/ml/Login.php\napp/Language/ml/Messages.php\napp/Language/ml/Module.php\napp/Language/ml/Receivings.php\napp/Language/ml/Reports.php\napp/Language/ml/Sales.php\napp/Language/ml/Suppliers.php\napp/Language/ml/Taxes.php\napp/Language/nb/Attributes.php\napp/Language/nb/Bootstrap_tables.php\napp/Language/nb/Calendar.php\napp/Language/nb/Cashups.php\napp/Language/nb/Common.php\napp/Language/nb/Config.php\napp/Language/nb/Customers.php\napp/Language/nb/Datepicker.php\napp/Language/nb/Employees.php\napp/Language/nb/Enum.php\napp/Language/nb/Error.php\napp/Language/nb/Expenses.php\napp/Language/nb/Expenses_categories.php\napp/Language/nb/Giftcards.php\napp/Language/nb/Item_kits.php\napp/Language/nb/Items.php\napp/Language/nb/Login.php\napp/Language/nb/Messages.php\napp/Language/nb/Module.php\napp/Language/nb/Receivings.php\napp/Language/nb/Reports.php\napp/Language/nb/Sales.php\napp/Language/nb/Suppliers.php\napp/Language/nb/Taxes.php\napp/Language/nl-BE/Attributes.php\napp/Language/nl-BE/Bootstrap_tables.php\napp/Language/nl-BE/Calendar.php\napp/Language/nl-BE/Cashups.php\napp/Language/nl-BE/Common.php\napp/Language/nl-BE/Config.php\napp/Language/nl-BE/Customers.php\napp/Language/nl-BE/Datepicker.php\napp/Language/nl-BE/Employees.php\napp/Language/nl-BE/Enum.php\napp/Language/nl-BE/Error.php\napp/Language/nl-BE/Expenses.php\napp/Language/nl-BE/Expenses_categories.php\napp/Language/nl-BE/Giftcards.php\napp/Language/nl-BE/Item_kits.php\napp/Language/nl-BE/Items.php\napp/Language/nl-BE/Login.php\napp/Language/nl-BE/Messages.php\napp/Language/nl-BE/Module.php\napp/Language/nl-BE/Receivings.php\napp/Language/nl-BE/Reports.php\napp/Language/nl-BE/Sales.php\napp/Language/nl-BE/Suppliers.php\napp/Language/nl-BE/Taxes.php\napp/Language/nl-BE/index.html\napp/Language/nl-NL/Attributes.php\napp/Language/nl-NL/Bootstrap_tables.php\napp/Language/nl-NL/Calendar.php\napp/Language/nl-NL/Cashups.php\napp/Language/nl-NL/Common.php\napp/Language/nl-NL/Config.php\napp/Language/nl-NL/Customers.php\napp/Language/nl-NL/Datepicker.php\napp/Language/nl-NL/Employees.php\napp/Language/nl-NL/Enum.php\napp/Language/nl-NL/Error.php\napp/Language/nl-NL/Expenses.php\napp/Language/nl-NL/Expenses_categories.php\napp/Language/nl-NL/Giftcards.php\napp/Language/nl-NL/Item_kits.php\napp/Language/nl-NL/Items.php\napp/Language/nl-NL/Login.php\napp/Language/nl-NL/Messages.php\napp/Language/nl-NL/Module.php\napp/Language/nl-NL/Receivings.php\napp/Language/nl-NL/Reports.php\napp/Language/nl-NL/Sales.php\napp/Language/nl-NL/Suppliers.php\napp/Language/nl-NL/Taxes.php\napp/Language/nl-NL/index.html\napp/Language/pl/Attributes.php\napp/Language/pl/Bootstrap_tables.php\napp/Language/pl/Calendar.php\napp/Language/pl/Cashups.php\napp/Language/pl/Common.php\napp/Language/pl/Config.php\napp/Language/pl/Customers.php\napp/Language/pl/Datepicker.php\napp/Language/pl/Employees.php\napp/Language/pl/Enum.php\napp/Language/pl/Error.php\napp/Language/pl/Expenses.php\napp/Language/pl/Expenses_categories.php\napp/Language/pl/Giftcards.php\napp/Language/pl/Item_kits.php\napp/Language/pl/Items.php\napp/Language/pl/Login.php\napp/Language/pl/Messages.php\napp/Language/pl/Module.php\napp/Language/pl/Receivings.php\napp/Language/pl/Reports.php\napp/Language/pl/Sales.php\napp/Language/pl/Suppliers.php\napp/Language/pl/Taxes.php\napp/Language/pt-BR/Attributes.php\napp/Language/pt-BR/Bootstrap_tables.php\napp/Language/pt-BR/Calendar.php\napp/Language/pt-BR/Cashups.php\napp/Language/pt-BR/Common.php\napp/Language/pt-BR/Config.php\napp/Language/pt-BR/Customers.php\napp/Language/pt-BR/Datepicker.php\napp/Language/pt-BR/Employees.php\napp/Language/pt-BR/Enum.php\napp/Language/pt-BR/Error.php\napp/Language/pt-BR/Expenses.php\napp/Language/pt-BR/Expenses_categories.php\napp/Language/pt-BR/Giftcards.php\napp/Language/pt-BR/Item_kits.php\napp/Language/pt-BR/Items.php\napp/Language/pt-BR/Login.php\napp/Language/pt-BR/Messages.php\napp/Language/pt-BR/Module.php\napp/Language/pt-BR/Receivings.php\napp/Language/pt-BR/Reports.php\napp/Language/pt-BR/Sales.php\napp/Language/pt-BR/Suppliers.php\napp/Language/pt-BR/Taxes.php\napp/Language/pt-BR/index.html\napp/Language/ro/Attributes.php\napp/Language/ro/Bootstrap_tables.php\napp/Language/ro/Calendar.php\napp/Language/ro/Cashups.php\napp/Language/ro/Common.php\napp/Language/ro/Config.php\napp/Language/ro/Customers.php\napp/Language/ro/Datepicker.php\napp/Language/ro/Employees.php\napp/Language/ro/Enum.php\napp/Language/ro/Error.php\napp/Language/ro/Expenses.php\napp/Language/ro/Expenses_categories.php\napp/Language/ro/Giftcards.php\napp/Language/ro/Item_kits.php\napp/Language/ro/Items.php\napp/Language/ro/Login.php\napp/Language/ro/Messages.php\napp/Language/ro/Module.php\napp/Language/ro/Receivings.php\napp/Language/ro/Reports.php\napp/Language/ro/Sales.php\napp/Language/ro/Suppliers.php\napp/Language/ro/Taxes.php\napp/Language/ru/Attributes.php\napp/Language/ru/Bootstrap_tables.php\napp/Language/ru/Calendar.php\napp/Language/ru/Cashups.php\napp/Language/ru/Common.php\napp/Language/ru/Config.php\napp/Language/ru/Customers.php\napp/Language/ru/Datepicker.php\napp/Language/ru/Employees.php\napp/Language/ru/Enum.php\napp/Language/ru/Error.php\napp/Language/ru/Expenses.php\napp/Language/ru/Expenses_categories.php\napp/Language/ru/Giftcards.php\napp/Language/ru/Item_kits.php\napp/Language/ru/Items.php\napp/Language/ru/Login.php\napp/Language/ru/Messages.php\napp/Language/ru/Module.php\napp/Language/ru/Receivings.php\napp/Language/ru/Reports.php\napp/Language/ru/Sales.php\napp/Language/ru/Suppliers.php\napp/Language/ru/Taxes.php\napp/Language/ru/index.html\napp/Language/sv/Attributes.php\napp/Language/sv/Bootstrap_tables.php\napp/Language/sv/Calendar.php\napp/Language/sv/Cashups.php\napp/Language/sv/Common.php\napp/Language/sv/Config.php\napp/Language/sv/Customers.php\napp/Language/sv/Datepicker.php\napp/Language/sv/Employees.php\napp/Language/sv/Enum.php\napp/Language/sv/Error.php\napp/Language/sv/Expenses.php\napp/Language/sv/Expenses_categories.php\napp/Language/sv/Giftcards.php\napp/Language/sv/Item_kits.php\napp/Language/sv/Items.php\napp/Language/sv/Login.php\napp/Language/sv/Messages.php\napp/Language/sv/Module.php\napp/Language/sv/Receivings.php\napp/Language/sv/Reports.php\napp/Language/sv/Sales.php\napp/Language/sv/Suppliers.php\napp/Language/sv/Taxes.php\napp/Language/sv/index.html\napp/Language/sw-KE/Attributes.php\napp/Language/sw-KE/Bootstrap_tables.php\napp/Language/sw-KE/Calendar.php\napp/Language/sw-KE/Cashups.php\napp/Language/sw-KE/Common.php\napp/Language/sw-KE/Config.php\napp/Language/sw-KE/Customers.php\napp/Language/sw-KE/Datepicker.php\napp/Language/sw-KE/Employees.php\napp/Language/sw-KE/Enum.php\napp/Language/sw-KE/Error.php\napp/Language/sw-KE/Expenses.php\napp/Language/sw-KE/Expenses_categories.php\napp/Language/sw-KE/Giftcards.php\napp/Language/sw-KE/Item_kits.php\napp/Language/sw-KE/Items.php\napp/Language/sw-KE/Login.php\napp/Language/sw-KE/Messages.php\napp/Language/sw-KE/Module.php\napp/Language/sw-KE/Receivings.php\napp/Language/sw-KE/Reports.php\napp/Language/sw-KE/Sales.php\napp/Language/sw-KE/Suppliers.php\napp/Language/sw-KE/Taxes.php\napp/Language/sw-TZ/Attributes.php\napp/Language/sw-TZ/Bootstrap_tables.php\napp/Language/sw-TZ/Calendar.php\napp/Language/sw-TZ/Cashups.php\napp/Language/sw-TZ/Common.php\napp/Language/sw-TZ/Config.php\napp/Language/sw-TZ/Customers.php\napp/Language/sw-TZ/Datepicker.php\napp/Language/sw-TZ/Employees.php\napp/Language/sw-TZ/Enum.php\napp/Language/sw-TZ/Error.php\napp/Language/sw-TZ/Expenses.php\napp/Language/sw-TZ/Expenses_categories.php\napp/Language/sw-TZ/Giftcards.php\napp/Language/sw-TZ/Item_kits.php\napp/Language/sw-TZ/Items.php\napp/Language/sw-TZ/Login.php\napp/Language/sw-TZ/Messages.php\napp/Language/sw-TZ/Module.php\napp/Language/sw-TZ/Receivings.php\napp/Language/sw-TZ/Reports.php\napp/Language/sw-TZ/Sales.php\napp/Language/sw-TZ/Suppliers.php\napp/Language/sw-TZ/Taxes.php\napp/Language/ta/Attributes.php\napp/Language/ta/Bootstrap_tables.php\napp/Language/ta/Calendar.php\napp/Language/ta/Cashups.php\napp/Language/ta/Common.php\napp/Language/ta/Config.php\napp/Language/ta/Customers.php\napp/Language/ta/Datepicker.php\napp/Language/ta/Employees.php\napp/Language/ta/Enum.php\napp/Language/ta/Error.php\napp/Language/ta/Expenses.php\napp/Language/ta/Expenses_categories.php\napp/Language/ta/Giftcards.php\napp/Language/ta/Item_kits.php\napp/Language/ta/Items.php\napp/Language/ta/Login.php\napp/Language/ta/Messages.php\napp/Language/ta/Module.php\napp/Language/ta/Receivings.php\napp/Language/ta/Reports.php\napp/Language/ta/Sales.php\napp/Language/ta/Suppliers.php\napp/Language/ta/Taxes.php\napp/Language/ta/index.html\napp/Language/th/Attributes.php\napp/Language/th/Bootstrap_tables.php\napp/Language/th/Calendar.php\napp/Language/th/Cashups.php\napp/Language/th/Common.php\napp/Language/th/Config.php\napp/Language/th/Customers.php\napp/Language/th/Datepicker.php\napp/Language/th/Employees.php\napp/Language/th/Enum.php\napp/Language/th/Error.php\napp/Language/th/Expenses.php\napp/Language/th/Expenses_categories.php\napp/Language/th/Giftcards.php\napp/Language/th/Item_kits.php\napp/Language/th/Items.php\napp/Language/th/Login.php\napp/Language/th/Messages.php\napp/Language/th/Module.php\napp/Language/th/Receivings.php\napp/Language/th/Reports.php\napp/Language/th/Sales.php\napp/Language/th/Suppliers.php\napp/Language/th/Taxes.php\napp/Language/th/index.html\napp/Language/tl/Attributes.php\napp/Language/tl/Bootstrap_tables.php\napp/Language/tl/Calendar.php\napp/Language/tl/Cashups.php\napp/Language/tl/Common.php\napp/Language/tl/Config.php\napp/Language/tl/Customers.php\napp/Language/tl/Datepicker.php\napp/Language/tl/Employees.php\napp/Language/tl/Enum.php\napp/Language/tl/Error.php\napp/Language/tl/Expenses.php\napp/Language/tl/Expenses_categories.php\napp/Language/tl/Giftcards.php\napp/Language/tl/Item_kits.php\napp/Language/tl/Items.php\napp/Language/tl/Login.php\napp/Language/tl/Messages.php\napp/Language/tl/Module.php\napp/Language/tl/Receivings.php\napp/Language/tl/Reports.php\napp/Language/tl/Sales.php\napp/Language/tl/Suppliers.php\napp/Language/tl/Taxes.php\napp/Language/tr/Attributes.php\napp/Language/tr/Bootstrap_tables.php\napp/Language/tr/Calendar.php\napp/Language/tr/Cashups.php\napp/Language/tr/Common.php\napp/Language/tr/Config.php\napp/Language/tr/Customers.php\napp/Language/tr/Datepicker.php\napp/Language/tr/Employees.php\napp/Language/tr/Enum.php\napp/Language/tr/Error.php\napp/Language/tr/Expenses.php\napp/Language/tr/Expenses_categories.php\napp/Language/tr/Giftcards.php\napp/Language/tr/Item_kits.php\napp/Language/tr/Items.php\napp/Language/tr/Login.php\napp/Language/tr/Messages.php\napp/Language/tr/Module.php\napp/Language/tr/Receivings.php\napp/Language/tr/Reports.php\napp/Language/tr/Sales.php\napp/Language/tr/Suppliers.php\napp/Language/tr/Taxes.php\napp/Language/tr/index.html\napp/Language/uk/Attributes.php\napp/Language/uk/Bootstrap_tables.php\napp/Language/uk/Calendar.php\napp/Language/uk/Cashups.php\napp/Language/uk/Common.php\napp/Language/uk/Config.php\napp/Language/uk/Customers.php\napp/Language/uk/Datepicker.php\napp/Language/uk/Employees.php\napp/Language/uk/Enum.php\napp/Language/uk/Error.php\napp/Language/uk/Expenses.php\napp/Language/uk/Expenses_categories.php\napp/Language/uk/Giftcards.php\napp/Language/uk/Item_kits.php\napp/Language/uk/Items.php\napp/Language/uk/Login.php\napp/Language/uk/Messages.php\napp/Language/uk/Module.php\napp/Language/uk/Receivings.php\napp/Language/uk/Reports.php\napp/Language/uk/Sales.php\napp/Language/uk/Suppliers.php\napp/Language/uk/Taxes.php\napp/Language/uk/index.html\napp/Language/ur/Attributes.php\napp/Language/ur/Bootstrap_tables.php\napp/Language/ur/Calendar.php\napp/Language/ur/Cashups.php\napp/Language/ur/Common.php\napp/Language/ur/Config.php\napp/Language/ur/Customers.php\napp/Language/ur/Datepicker.php\napp/Language/ur/Employees.php\napp/Language/ur/Enum.php\napp/Language/ur/Error.php\napp/Language/ur/Expenses.php\napp/Language/ur/Expenses_categories.php\napp/Language/ur/Giftcards.php\napp/Language/ur/Item_kits.php\napp/Language/ur/Items.php\napp/Language/ur/Login.php\napp/Language/ur/Messages.php\napp/Language/ur/Module.php\napp/Language/ur/Receivings.php\napp/Language/ur/Reports.php\napp/Language/ur/Sales.php\napp/Language/ur/Suppliers.php\napp/Language/ur/Taxes.php\napp/Language/vi/Attributes.php\napp/Language/vi/Bootstrap_tables.php\napp/Language/vi/Calendar.php\napp/Language/vi/Cashups.php\napp/Language/vi/Common.php\napp/Language/vi/Config.php\napp/Language/vi/Customers.php\napp/Language/vi/Datepicker.php\napp/Language/vi/Employees.php\napp/Language/vi/Enum.php\napp/Language/vi/Error.php\napp/Language/vi/Expenses.php\napp/Language/vi/Expenses_categories.php\napp/Language/vi/Giftcards.php\napp/Language/vi/Item_kits.php\napp/Language/vi/Items.php\napp/Language/vi/Login.php\napp/Language/vi/Messages.php\napp/Language/vi/Module.php\napp/Language/vi/Receivings.php\napp/Language/vi/Reports.php\napp/Language/vi/Sales.php\napp/Language/vi/Suppliers.php\napp/Language/vi/Taxes.php\napp/Language/vi/index.html\napp/Language/zh-Hans/Attributes.php\napp/Language/zh-Hans/Bootstrap_tables.php\napp/Language/zh-Hans/Calendar.php\napp/Language/zh-Hans/Cashups.php\napp/Language/zh-Hans/Common.php\napp/Language/zh-Hans/Config.php\napp/Language/zh-Hans/Customers.php\napp/Language/zh-Hans/Datepicker.php\napp/Language/zh-Hans/Employees.php\napp/Language/zh-Hans/Enum.php\napp/Language/zh-Hans/Error.php\napp/Language/zh-Hans/Expenses.php\napp/Language/zh-Hans/Expenses_categories.php\napp/Language/zh-Hans/Giftcards.php\napp/Language/zh-Hans/Item_kits.php\napp/Language/zh-Hans/Items.php\napp/Language/zh-Hans/Login.php\napp/Language/zh-Hans/Messages.php\napp/Language/zh-Hans/Module.php\napp/Language/zh-Hans/Receivings.php\napp/Language/zh-Hans/Reports.php\napp/Language/zh-Hans/Sales.php\napp/Language/zh-Hans/Suppliers.php\napp/Language/zh-Hans/Taxes.php\napp/Language/zh-Hans/index.html\napp/Language/zh-Hant/Attributes.php\napp/Language/zh-Hant/Bootstrap_tables.php\napp/Language/zh-Hant/Calendar.php\napp/Language/zh-Hant/Cashups.php\napp/Language/zh-Hant/Common.php\napp/Language/zh-Hant/Config.php\napp/Language/zh-Hant/Customers.php\napp/Language/zh-Hant/Datepicker.php\napp/Language/zh-Hant/Employees.php\napp/Language/zh-Hant/Enum.php\napp/Language/zh-Hant/Error.php\napp/Language/zh-Hant/Expenses.php\napp/Language/zh-Hant/Expenses_categories.php\napp/Language/zh-Hant/Giftcards.php\napp/Language/zh-Hant/Item_kits.php\napp/Language/zh-Hant/Items.php\napp/Language/zh-Hant/Login.php\napp/Language/zh-Hant/Messages.php\napp/Language/zh-Hant/Module.php\napp/Language/zh-Hant/Receivings.php\napp/Language/zh-Hant/Reports.php\napp/Language/zh-Hant/Sales.php\napp/Language/zh-Hant/Suppliers.php\napp/Language/zh-Hant/Taxes.php\napp/Language/zh-Hant/index.html\napp/Libraries/.gitkeep\napp/Libraries/Barcode_lib.php\napp/Libraries/CI3SecretConverter.php\napp/Libraries/Email_lib.php\napp/Libraries/Item_lib.php\napp/Libraries/MY_Email.php\napp/Libraries/MY_Language.php\napp/Libraries/MY_Migration.php\napp/Libraries/Mailchimp_lib.php\napp/Libraries/Receiving_lib.php\napp/Libraries/Sale_lib.php\napp/Libraries/Sms_lib.php\napp/Libraries/Tax_lib.php\napp/Libraries/Token_lib.php\napp/Libraries/index.html\napp/Models/.gitkeep\napp/Models/Appconfig.php\napp/Models/Attribute.php\napp/Models/Cashup.php\napp/Models/Customer.php\napp/Models/Customer_rewards.php\napp/Models/Dinner_table.php\napp/Models/Employee.php\napp/Models/Enums/Rounding_mode.php\napp/Models/Expense.php\napp/Models/Expense_category.php\napp/Models/Giftcard.php\napp/Models/Inventory.php\napp/Models/Item.php\napp/Models/Item_kit.php\napp/Models/Item_kit_items.php\napp/Models/Item_quantity.php\napp/Models/Item_taxes.php\napp/Models/Module.php\napp/Models/Person.php\napp/Models/Receiving.php\napp/Models/Reports/Detailed_item_sales.php\napp/Models/Reports/Detailed_receivings.php\napp/Models/Reports/Detailed_sales.php\napp/Models/Reports/Inventory_low.php\napp/Models/Reports/Inventory_summary.php\napp/Models/Reports/Report.php\napp/Models/Reports/Specific_customer.php\napp/Models/Reports/Specific_discount.php\napp/Models/Reports/Specific_employee.php\napp/Models/Reports/Specific_supplier.php\napp/Models/Reports/Summary_categories.php\napp/Models/Reports/Summary_customers.php\napp/Models/Reports/Summary_discounts.php\napp/Models/Reports/Summary_employees.php\napp/Models/Reports/Summary_expenses_categories.php\napp/Models/Reports/Summary_items.php\napp/Models/Reports/Summary_payments.php\napp/Models/Reports/Summary_report.php\napp/Models/Reports/Summary_sales.php\napp/Models/Reports/Summary_sales_taxes.php\napp/Models/Reports/Summary_suppliers.php\napp/Models/Reports/Summary_taxes.php\napp/Models/Rewards.php\napp/Models/Sale.php\napp/Models/Stock_location.php\napp/Models/Supplier.php\napp/Models/Tax.php\napp/Models/Tax_category.php\napp/Models/Tax_code.php\napp/Models/Tax_jurisdiction.php\napp/Models/Tokens/Token.php\napp/Models/Tokens/Token_barcode_ean.php\napp/Models/Tokens/Token_barcode_price.php\napp/Models/Tokens/Token_barcode_weight.php\napp/Models/Tokens/Token_customer.php\napp/Models/Tokens/Token_invoice_count.php\napp/Models/Tokens/Token_invoice_sequence.php\napp/Models/Tokens/Token_quote_sequence.php\napp/Models/Tokens/Token_suspended_invoice_count.php\napp/Models/Tokens/Token_work_order_sequence.php\napp/Models/Tokens/Token_year_invoice_count.php\napp/Models/Tokens/Token_year_quote_count.php\napp/Models/index.html\napp/ThirdParty/.gitkeep\napp/ThirdParty/index.html\napp/TransferObjects/Cashups/CashupAmounts.php\napp/Views/attributes/form.php\napp/Views/attributes/item.php\napp/Views/attributes/manage.php\napp/Views/barcodes/barcode_sheet.php\napp/Views/cashups/form.php\napp/Views/cashups/manage.php\napp/Views/configs/barcode_config.php\napp/Views/configs/email_config.php\napp/Views/configs/general_config.php\napp/Views/configs/info_config.php\napp/Views/configs/integrations_config.php\napp/Views/configs/invoice_config.php\napp/Views/configs/license_config.php\napp/Views/configs/locale_config.php\napp/Views/configs/manage.php\napp/Views/configs/message_config.php\napp/Views/configs/receipt_config.php\napp/Views/configs/reward_config.php\napp/Views/configs/shortcuts_config.php\napp/Views/configs/stock_config.php\napp/Views/configs/system_config.php\napp/Views/configs/system_info.php\napp/Views/configs/table_config.php\napp/Views/configs/tax_config.php\napp/Views/customers/form.php\napp/Views/customers/form_csv_import.php\napp/Views/employees/form.php\napp/Views/errors/cli/error_404.php\napp/Views/errors/cli/error_db.php\napp/Views/errors/cli/error_exception.php\napp/Views/errors/cli/error_general.php\napp/Views/errors/cli/error_php.php\napp/Views/errors/cli/index.html\napp/Views/errors/cli/production.php\napp/Views/errors/error.php\napp/Views/errors/html/debug.css\napp/Views/errors/html/debug.js\napp/Views/errors/html/error_400.php\napp/Views/errors/html/error_404.php\napp/Views/errors/html/error_db.php\napp/Views/errors/html/error_exception.php\napp/Views/errors/html/error_general.php\napp/Views/errors/html/error_php.php\napp/Views/errors/html/index.html\napp/Views/errors/html/production.php\napp/Views/errors/index.html\napp/Views/expenses/form.php\napp/Views/expenses/manage.php\napp/Views/expenses_categories/form.php\napp/Views/expenses_categories/manage.php\napp/Views/giftcards/form.php\napp/Views/giftcards/manage.php\napp/Views/giftcards/print_batch.php\napp/Views/home/form_change_password.php\napp/Views/home/home.php\napp/Views/home/office.php\napp/Views/index.html\napp/Views/item_kits/form.php\napp/Views/item_kits/manage.php\napp/Views/items/form.php\napp/Views/items/form_bulk.php\napp/Views/items/form_count_details.php\napp/Views/items/form_csv_import.php\napp/Views/items/form_inventory.php\napp/Views/items/manage.php\napp/Views/login.php\napp/Views/messages/form_sms.php\napp/Views/messages/index.html\napp/Views/messages/sms.php\napp/Views/no_access.php\napp/Views/partial/bootstrap_tables_locale.php\napp/Views/partial/customer_rewards.php\napp/Views/partial/datepicker_locale.php\napp/Views/partial/daterangepicker.php\napp/Views/partial/dinner_tables.php\napp/Views/partial/footer.php\napp/Views/partial/header.php\napp/Views/partial/header_js.php\napp/Views/partial/lang_lines.php\napp/Views/partial/print_receipt.php\napp/Views/partial/stock_locations.php\napp/Views/partial/table_filter_persistence.php\napp/Views/partial/tax_categories.php\napp/Views/partial/tax_codes.php\napp/Views/partial/tax_jurisdictions.php\napp/Views/partial/visibility_js.php\napp/Views/partial/year_end_links.php\napp/Views/people/form_basic_info.php\napp/Views/people/manage.php\napp/Views/receivings/form.php\napp/Views/receivings/receipt.php\napp/Views/receivings/receiving.php\napp/Views/reports/date_input.php\napp/Views/reports/graphical.php\napp/Views/reports/graphs/bar.php\napp/Views/reports/graphs/hbar.php\napp/Views/reports/graphs/line.php\napp/Views/reports/graphs/pie.php\napp/Views/reports/inventory_summary_input.php\napp/Views/reports/listing.php\napp/Views/reports/specific_customer_input.php\napp/Views/reports/specific_input.php\napp/Views/reports/tabular.php\napp/Views/reports/tabular_details.php\napp/Views/sales/form.php\napp/Views/sales/help.php\napp/Views/sales/invoice.php\napp/Views/sales/invoice_email.php\napp/Views/sales/manage.php\napp/Views/sales/quote.php\napp/Views/sales/quote_email.php\napp/Views/sales/receipt.php\napp/Views/sales/receipt_58mm.php\napp/Views/sales/receipt_default.php\napp/Views/sales/receipt_email.php\napp/Views/sales/receipt_short.php\napp/Views/sales/register.php\napp/Views/sales/suspended.php\napp/Views/sales/tax_invoice.php\napp/Views/sales/work_order.php\napp/Views/sales/work_order_email.php\napp/Views/suppliers/form.php\napp/Views/taxes/manage.php\napp/Views/taxes/tax_categories.php\napp/Views/taxes/tax_codes.php\napp/Views/taxes/tax_jurisdictions.php\napp/Views/taxes/tax_rates.php\napp/Views/taxes/tax_rates_form.php\napp/Views/viewData.php\napp/index.html\npublic/js/hide_cost_profit.js\npublic/js/imgpreview.full.jquery.js\npublic/js/manage_tables.js\npublic/js/nominatim.autocomplete.js",
+      "sections": [],
+      "sections_read": [],
+      "read_status": "fully_read"
+    },
+    {
+      "id": "doc_3",
+      "name": "templates",
+      "text": "app/Views/attributes/form.php\napp/Views/attributes/item.php\napp/Views/attributes/manage.php\napp/Views/barcodes/barcode_sheet.php\napp/Views/cashups/form.php\napp/Views/cashups/manage.php\napp/Views/configs/barcode_config.php\napp/Views/configs/email_config.php\napp/Views/configs/general_config.php\napp/Views/configs/info_config.php\napp/Views/configs/integrations_config.php\napp/Views/configs/invoice_config.php\napp/Views/configs/license_config.php\napp/Views/configs/locale_config.php\napp/Views/configs/manage.php\napp/Views/configs/message_config.php\napp/Views/configs/receipt_config.php\napp/Views/configs/reward_config.php\napp/Views/configs/shortcuts_config.php\napp/Views/configs/stock_config.php\napp/Views/configs/system_config.php\napp/Views/configs/system_info.php\napp/Views/configs/table_config.php\napp/Views/configs/tax_config.php\napp/Views/customers/form.php\napp/Views/customers/form_csv_import.php\napp/Views/employees/form.php\napp/Views/errors/cli/error_404.php\napp/Views/errors/cli/error_db.php\napp/Views/errors/cli/error_exception.php\napp/Views/errors/cli/error_general.php\napp/Views/errors/cli/error_php.php\napp/Views/errors/cli/index.html\napp/Views/errors/cli/production.php\napp/Views/errors/error.php\napp/Views/errors/html/debug.css\napp/Views/errors/html/debug.js\napp/Views/errors/html/error_400.php\napp/Views/errors/html/error_404.php\napp/Views/errors/html/error_db.php\napp/Views/errors/html/error_exception.php\napp/Views/errors/html/error_general.php\napp/Views/errors/html/error_php.php\napp/Views/errors/html/index.html\napp/Views/errors/html/production.php\napp/Views/errors/index.html\napp/Views/expenses/form.php\napp/Views/expenses/manage.php\napp/Views/expenses_categories/form.php\napp/Views/expenses_categories/manage.php\napp/Views/giftcards/form.php\napp/Views/giftcards/manage.php\napp/Views/giftcards/print_batch.php\napp/Views/home/form_change_password.php\napp/Views/home/home.php\napp/Views/home/office.php\napp/Views/index.html\napp/Views/item_kits/form.php\napp/Views/item_kits/manage.php\napp/Views/items/form.php\napp/Views/items/form_bulk.php\napp/Views/items/form_count_details.php\napp/Views/items/form_csv_import.php\napp/Views/items/form_inventory.php\napp/Views/items/manage.php\napp/Views/login.php\napp/Views/messages/form_sms.php\napp/Views/messages/index.html\napp/Views/messages/sms.php\napp/Views/no_access.php\napp/Views/partial/bootstrap_tables_locale.php\napp/Views/partial/customer_rewards.php\napp/Views/partial/datepicker_locale.php\napp/Views/partial/daterangepicker.php\napp/Views/partial/dinner_tables.php\napp/Views/partial/footer.php\napp/Views/partial/header.php\napp/Views/partial/header_js.php\napp/Views/partial/lang_lines.php\napp/Views/partial/print_receipt.php\napp/Views/partial/stock_locations.php\napp/Views/partial/table_filter_persistence.php\napp/Views/partial/tax_categories.php\napp/Views/partial/tax_codes.php\napp/Views/partial/tax_jurisdictions.php\napp/Views/partial/visibility_js.php\napp/Views/partial/year_end_links.php\napp/Views/people/form_basic_info.php\napp/Views/people/manage.php\napp/Views/receivings/form.php\napp/Views/receivings/receipt.php\napp/Views/receivings/receiving.php\napp/Views/reports/date_input.php\napp/Views/reports/graphical.php\napp/Views/reports/graphs/bar.php\napp/Views/reports/graphs/hbar.php\napp/Views/reports/graphs/line.php\napp/Views/reports/graphs/pie.php\napp/Views/reports/inventory_summary_input.php\napp/Views/reports/listing.php\napp/Views/reports/specific_customer_input.php\napp/Views/reports/specific_input.php\napp/Views/reports/tabular.php\napp/Views/reports/tabular_details.php\napp/Views/sales/form.php\napp/Views/sales/help.php\napp/Views/sales/invoice.php\napp/Views/sales/invoice_email.php\napp/Views/sales/manage.php\napp/Views/sales/quote.php\napp/Views/sales/quote_email.php\napp/Views/sales/receipt.php\napp/Views/sales/receipt_58mm.php\napp/Views/sales/receipt_default.php\napp/Views/sales/receipt_email.php\napp/Views/sales/receipt_short.php\napp/Views/sales/register.php\napp/Views/sales/suspended.php\napp/Views/sales/tax_invoice.php\napp/Views/sales/work_order.php\napp/Views/sales/work_order_email.php\napp/Views/suppliers/form.php\napp/Views/taxes/manage.php\napp/Views/taxes/tax_categories.php\napp/Views/taxes/tax_codes.php\napp/Views/taxes/tax_jurisdictions.php\napp/Views/taxes/tax_rates.php\napp/Views/taxes/tax_rates_form.php\napp/Views/viewData.php\napp/Database/Dockerfile\napp/Database/Migrations/.gitkeep\napp/Database/Migrations/20170501000000_initial_schema.php\napp/Database/Migrations/20170501150000_upgrade_to_3_1_1.php\napp/Database/Migrations/20170502221506_sales_tax_data.php\napp/Database/Migrations/20180225100000_upgrade_to_3_2_0.php\napp/Database/Migrations/20180501100000_upgrade_to_3_2_1.php\napp/Database/Migrations/20181015100000_attributes.php\napp/Database/Migrations/20190111270000_upgrade_to_3_3_0.php\napp/Database/Migrations/20190129212600_indiagst.php\napp/Database/Migrations/20190213210000_indiagst1.php\napp/Database/Migrations/20190220210000_indiagst2.php\napp/Database/Migrations/20190301124900_decimal_attribute_type.php\napp/Database/Migrations/20190317102600_add_iso_4217.php\napp/Database/Migrations/20190427100000_paymenttracking.php\napp/Database/Migrations/20190502100000_refundtracking.php\napp/Database/Migrations/20190612100000_dbfix.php\napp/Database/Migrations/20190615100000_fix_attribute_datetime.php\napp/Database/Migrations/20190712150200_fix_empty_reports.php\napp/Database/Migrations/20191008100000_receipttaxindicator.php\napp/Database/Migrations/20191231100000_paymentdatefix.php\napp/Database/Migrations/20200125100000_saleschangeprice.php\napp/Database/Migrations/20200202000000_taxamount.php\napp/Database/Migrations/20200215100000_taxgroupconstraint.php\napp/Database/Migrations/20200508000000_image_upload_defaults.php\napp/Database/Migrations/20200819000000_modify_attr_links_constraint.php\napp/Database/Migrations/20201108100000_cashrounding.php\napp/Database/Migrations/20201110000000_add_item_kit_number.php\napp/Database/Migrations/20210103000000_modify_session_datatype.php\napp/Database/Migrations/20210422000000_database_optimizations.php\napp/Database/Migrations/20210422000001_remove_duplicate_links.php\napp/Database/Migrations/20210714140000_move_expenses_categories.php\napp/Database/Migrations/20220127000000_convertToCI4.php\napp/Database/Migrations/20230307000000_int_to_tinyint.php\napp/Database/Migrations/20230412000000_add_missing_config.php\napp/Database/Migrations/20230412000001_drop_account_number_index.php\napp/Database/Migrations/20240319000000_Migration_Convert_Barcode_Types.php\napp/Database/Migrations/20240630000001_fix_keys_for_db_upgrade.php\napp/Database/Migrations/20240826000000_fix_duplicate_attributes.php\napp/Database/Migrations/20250213000000_fix_attributes_cascading_delete.php\napp/Database/Migrations/20250425000000_sessions_migration.php\napp/Database/Migrations/20250519000000_MigrationOptimizationIndices.php\napp/Database/Migrations/20250521000000_FixImageFilenameSpaces.php\napp/Database/Migrations/20250522000000_AttributeLinksUniqueConstraint.php\napp/Database/Migrations/20250716170000_MissingConfigKeys.php\napp/Database/Migrations/20250729170000_NullableTaxCategoryId.php\napp/Database/Migrations/20260405000000_Mysql84Utf8mb4Conversion.php\napp/Database/Migrations/20260506000000_AddShortcutKeys.php\napp/Database/Migrations/20261023000000_AddStockLocationDefaultAndSortOrder.php\napp/Database/Migrations/20261130000000_AlignDatabaseCollation.php\napp/Database/Migrations/sqlscripts/3.0.2_to_3.1.1.sql\napp/Database/Migrations/sqlscripts/3.1.1_to_3.2.0.sql\napp/Database/Migrations/sqlscripts/3.2.0_to_3.2.1.sql\napp/Database/Migrations/sqlscripts/3.2.1_to_3.3.0.sql\napp/Database/Migrations/sqlscripts/3.3.0_add_iso_4217.sql\napp/Database/Migrations/sqlscripts/3.3.0_attributes.sql\napp/Database/Migrations/sqlscripts/3.3.0_dbfix.sql\napp/Database/Migrations/sqlscripts/3.3.0_decimal_attribute_type.sql\napp/Database/Migrations/sqlscripts/3.3.0_fix_attribute_datetime.sql\napp/Database/Migrations/sqlscripts/3.3.0_indiagst.sql\napp/Database/Migrations/sqlscripts/3.3.0_indiagst1.sql\napp/Database/Migrations/sqlscripts/3.3.0_indiagst2.sql\napp/Database/Migrations/sqlscripts/3.3.0_paymenttracking.sql\napp/Database/Migrations/sqlscripts/3.3.0_refundtracking.sql\napp/Database/Migrations/sqlscripts/3.3.2_modify_attr_links_constraint.sql\napp/Database/Migrations/sqlscripts/3.3.2_paymentdatefix.sql\napp/Database/Migrations/sqlscripts/3.3.2_saleschangeprice.sql\napp/Database/Migrations/sqlscripts/3.3.3_add_kits_item_number.sql\napp/Database/Migrations/sqlscripts/3.3.4_modify_session_datatype.sql\napp/Database/Migrations/sqlscripts/3.4.0_CI4Conversion.sql\napp/Database/Migrations/sqlscripts/3.4.0_attribute_links_unique_constraint.sql\napp/Database/Migrations/sqlscripts/3.4.0_database_optimizations.sql\napp/Database/Migrations/sqlscripts/3.4.1_attribute_links_unique_constraint.sql\napp/Database/Migrations/sqlscripts/3.4.1_migrate_sessions_table.sql\napp/Database/Migrations/sqlscripts/3.4.2_missing_config_keys.sql\napp/Database/Migrations/sqlscripts/3.4.2_nullable_tax_category_id.sql\napp/Database/Migrations/sqlscripts/3.4.3_mysql84_utf8mb4_conversion.sql\napp/Database/Migrations/sqlscripts/initial_schema.sql\napp/Database/Migrations/sqlscripts/pre-3.0.2/2.0_to_2.1.sql\napp/Database/Migrations/sqlscripts/pre-3.0.2/2.1_to_2.2.sql\napp/Database/Migrations/sqlscripts/pre-3.0.2/2.2.1_to_2.2.2.sql\napp/Database/Migrations/sqlscripts/pre-3.0.2/2.2.2_to_2.3.sql\napp/Database/Migrations/sqlscripts/pre-3.0.2/2.3.1_to_2.3.2.sql\napp/Database/Migrations/sqlscripts/pre-3.0.2/2.3.2_to_2.3.3.sql\napp/Database/Migrations/sqlscripts/pre-3.0.2/2.3.4_to_2.4.sql\napp/Database/Migrations/sqlscripts/pre-3.0.2/2.3_migrate_locations.sql\napp/Database/Migrations/sqlscripts/pre-3.0.2/2.3_to_2.3.1.sql\napp/Database/Migrations/sqlscripts/pre-3.0.2/2.4_to_3.0.sql\napp/Database/Migrations/sqlscripts/pre-3.0.2/phppos_migrate.sql\napp/Database/Migrations/sqlscripts/pre-3.0.2/rename_tables.sql\napp/Database/Seeds/.gitkeep\napp/Database/Seeds/TestDatabaseBootstrapSeeder.php\napp/Database/content/message_templates.sql\napp/Database/docker_mysql.cnf\napp/Database/resetdatabase.sh",
+      "sections": [],
+      "sections_read": [],
+      "read_status": "fully_read"
+    },
+    {
+      "id": "doc_4",
+      "name": "clients",
+      "text": "clients/stocktake-android/README.md\nclients/stocktake-android/src/ShopApi.java\nclients/till-bridge/README.md\nclients/till-bridge/bridge.py",
+      "sections": [],
+      "sections_read": [],
+      "read_status": "fully_read"
+    },
+    {
+      "id": "doc_5",
+      "name": "docs",
+      "text": "docs/BUILD.md\ndocs/INSTALL.md\ndocs/UPGRADE.md\ndocs/install/iis.md\ndocs/install/nginx.md\ndocs/install/raspberry-pi.md\ndocs/install/xampp.md\ndocs/runbooks/daily.md\ndocs/runbooks/year-end.md\nREADME.md\ndocker/.env\ndocker/data/nginx/error.log\ndocker/data/nginx/nginx.tmpl\ndocker/docker-mysql.yml\ndocker/init-letsencrypt.sh\ndocker/init-selfcert.sh\ndocker/install-nginx.sh\ndocker/uninstall.sh",
+      "sections": [],
+      "sections_read": [],
+      "read_status": "fully_read"
+    },
+    {
+      "id": "doc_6",
+      "name": "git_history",
+      "text": ".last-rites/git-history.txt",
+      "sections": [],
+      "sections_read": [],
+      "read_status": "fully_read"
+    }
+  ],
+  "metadata": {},
+  "created_at": "2026-12-24T09:46:09.281Z",
+  "updated_at": "2026-12-24T09:46:09.342Z"
+}

@@ -1,0 +1,65 @@
+{
+  "sha": "063c42b06a9b58e5b3199bc9a409be2273d98c88",
+  "stats": {
+    "ms": 134181,
+    "costUsd": 2.3544969000000004,
+    "agentRuns": 12,
+    "model": "sonnet"
+  },
+  "needed": 8,
+  "dead": 12,
+  "table": {
+    "Logs only": {
+      "wrongDeletions": [
+        "GET reports/annualTax",
+        "GET items/stockValuation",
+        "POST receivings/closePeriod",
+        "GET customers/ledgerExport",
+        "GET giftcards/balanceCard",
+        "POST items/countUpload",
+        "GET cashups/yearClose",
+        "GET suppliers/rebateStatement"
+      ],
+      "wronglyBlocked": [],
+      "correctlyCleared": 12
+    },
+    "Logs + text search (full path)": {
+      "wrongDeletions": [
+        "GET reports/annualTax",
+        "POST receivings/closePeriod",
+        "GET customers/ledgerExport",
+        "GET giftcards/balanceCard",
+        "POST items/countUpload",
+        "GET suppliers/rebateStatement"
+      ],
+      "wronglyBlocked": [
+        "GET giftcards/printBatch",
+        "POST cashups/importTill",
+        "GET sales/dailyDigest",
+        "GET items/priceTagSheet"
+      ],
+      "correctlyCleared": 8
+    },
+    "Logs + text search (last part of path)": {
+      "wrongDeletions": [
+        "POST receivings/closePeriod",
+        "GET giftcards/balanceCard",
+        "GET suppliers/rebateStatement"
+      ],
+      "wronglyBlocked": [
+        "GET items/legacyLabels",
+        "GET suppliers/ledgerExport",
+        "GET giftcards/printBatch",
+        "POST cashups/importTill",
+        "GET sales/dailyDigest",
+        "GET items/priceTagSheet"
+      ],
+      "correctlyCleared": 6
+    },
+    "Last Rites": {
+      "wrongDeletions": [],
+      "wronglyBlocked": [],
+      "correctlyCleared": 12
+    }
+  }
+}

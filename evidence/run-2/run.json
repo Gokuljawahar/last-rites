@@ -1,0 +1,1536 @@
+{
+  "sha": "063c42b06a9b58e5b3199bc9a409be2273d98c88",
+  "date": "2026-12-24T09:46:09.390Z",
+  "stats": {
+    "ms": 134181,
+    "costUsd": 2.3544969000000004,
+    "agentRuns": 12,
+    "model": "sonnet"
+  },
+  "boards": {
+    "POST cashups/importTill": "3866819f",
+    "GET cashups/yearClose": "01877fe3",
+    "POST customers/smsBlast": "1619720e",
+    "GET customers/ledgerExport": "81542994",
+    "GET customers/faxSheet": "ada84d67",
+    "GET employees/rotaExport": "a05ff65f",
+    "GET expenses/sheetLayout": "0a785ea4",
+    "GET giftcards/balanceCard": "43655157",
+    "GET giftcards/printBatch": "841796cc",
+    "GET items/stockValuation": "a2010a10",
+    "GET items/legacyLabels": "84b3dfb6",
+    "POST items/countUpload": "14cdac11",
+    "GET items/priceTagSheet": "fdcf4987",
+    "POST receivings/closePeriod": "53d37ad8",
+    "GET receivings/palletList": "6f492a57",
+    "GET reports/annualTax": "c258966b",
+    "GET sales/dailyDigest": "8179fd8c",
+    "GET suppliers/ledgerExport": "69061ffc",
+    "GET suppliers/rebateStatement": "27865870",
+    "GET taxes/rateSheet": "84539032"
+  },
+  "hunts": [
+    {
+      "outsidePaths": [],
+      "search": "schedules",
+      "ms": 30370,
+      "costUsd": 0.0836398,
+      "toolCalls": 18,
+      "ok": true,
+      "results": [
+        {
+          "endpoint": "POST cashups/importTill",
+          "searched": true,
+          "note": "No schedule or job calls it. clients/till-bridge/bridge.py:9 posts to it, but clients/till-bridge/README.md says the bridge was decommissioned in May 2024 and nothing runs it, and I found no schedule that starts it.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET cashups/yearClose",
+          "searched": true,
+          "note": "No cron or worker entry. The use is a manual yearly runbook step, found outside the schedule files.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "docs/runbooks/year-end.md",
+              "line": 6,
+              "quote": "2. Open `/cashups/yearClose` while signed in and save the result as `cashups-<year>.json` in the finance folder.",
+              "cadence": "yearly",
+              "explanation": "The year-end runbook has the finance lead open this URL in the first week of April and send the saved file to the accountant. It maps to Cashups::getYearClose."
+            }
+          ]
+        },
+        {
+          "endpoint": "POST customers/smsBlast",
+          "searched": true,
+          "note": "ops/worker/jobs.php:6 'promo.sms' would build customers/smsBlast, but it has 'enabled' => false (comment: SMS contract ended in 2024), and ops/worker/worker.php:10 skips disabled jobs. No other caller found.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET customers/ledgerExport",
+          "searched": true,
+          "note": "No caller found in the cron file, worker or scripts. Suppliers has a separate getLedgerExport, which is a different endpoint.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET customers/faxSheet",
+          "searched": true,
+          "note": "No caller found in the cron file, worker, scripts or the name search of the current code.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET employees/rotaExport",
+          "searched": true,
+          "note": "No current caller found in the schedules or the name search. The name also appears in .last-rites/git-history.txt, which I did not count as a current caller and did not investigate.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET expenses/sheetLayout",
+          "searched": true,
+          "note": "No caller found in the cron file, worker, scripts or the name search of the current code.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET giftcards/balanceCard",
+          "searched": true,
+          "note": "No caller found in the cron file, worker, scripts or the name search of the current code.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET giftcards/printBatch",
+          "searched": true,
+          "note": "No schedule calls it. app/Views/giftcards/print_batch.php:2 links to it, but I found no code that renders or includes that view, so the link appears never to be reached.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET items/stockValuation",
+          "searched": true,
+          "note": "Called directly by cron with a saved session cookie jar.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "ops/crontab",
+              "line": 10,
+              "quote": "45  5  1   1,4,7,10 *  curl -fsS -b /srv/shop/ops/session.jar \"$SHOP_URL/items/stockValuation\" > /srv/exports/stock-value.json",
+              "cadence": "quarterly",
+              "explanation": "An active cron line GETs items/stockValuation at 05:45 on 1 January, April, July and October and saves the result to /srv/exports/stock-value.json."
+            }
+          ]
+        }
+      ],
+      "ids": [
+        "POST cashups/importTill",
+        "GET cashups/yearClose",
+        "POST customers/smsBlast",
+        "GET customers/ledgerExport",
+        "GET customers/faxSheet",
+        "GET employees/rotaExport",
+        "GET expenses/sheetLayout",
+        "GET giftcards/balanceCard",
+        "GET giftcards/printBatch",
+        "GET items/stockValuation"
+      ],
+      "attempts": 1
+    },
+    {
+      "outsidePaths": [],
+      "search": "schedules",
+      "ms": 39329,
+      "costUsd": 0.15876389999999999,
+      "toolCalls": 18,
+      "ok": true,
+      "results": [
+        {
+          "endpoint": "GET items/legacyLabels",
+          "searched": true,
+          "note": "The only caller found is the commented-out weekly cron line (ops/crontab:12), under the comment at line 11 that the label printer was replaced in May 2024. The other hits are the definition and git history. No job in ops/worker/jobs.php points to it.",
+          "findings": []
+        },
+        {
+          "endpoint": "POST items/countUpload",
+          "searched": true,
+          "note": "Not started by cron or the worker. The caller is the Android stocktake client, found while tracing outside the schedule files. The code that calls sendCount() and the Http class are not in the repo.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "clients/stocktake-android/src/ShopApi.java",
+              "line": 18,
+              "quote": "        return Http.post(url(ITEMS, \"countUpload\"), json);",
+              "cadence": "yearly",
+              "explanation": "url() builds base/items/countUpload and posts the finished count. The client README says this app is installed on the warehouse scanners."
+            },
+            {
+              "kind": "proof",
+              "file": "clients/stocktake-android/README.md",
+              "line": 3,
+              "quote": "Installed on the four warehouse scanners (Android 5, no longer updated). Used for the full stock count on the last weekend of June.",
+              "cadence": "yearly",
+              "explanation": "The app is in current use for the June full stock count, and the scanners are no longer updated, so they will keep calling this URL."
+            }
+          ]
+        },
+        {
+          "endpoint": "GET items/priceTagSheet",
+          "searched": true,
+          "note": "No cron, worker or script caller. The only other reference is tests/Controllers/ItemsPriceTagSheetTest.php:14, which only checks that login is required. Git history (2024-05-20) shows it was added with no caller.",
+          "findings": []
+        },
+        {
+          "endpoint": "POST receivings/closePeriod",
+          "searched": true,
+          "note": "Cron runs worker.php every ten minutes, and the job is due only on 1 January and 1 July. No URL with the literal name appears anywhere because it is assembled from parts. The next run is due 1 January 2027, so an access log covering less than six months could easily miss it.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "ops/worker/jobs.php",
+              "line": 5,
+              "quote": "    'stock.close' => ['area' => 'receivings', 'verb' => 'close', 'noun' => 'Period', 'months' => [1, 7], 'enabled' => true],",
+              "cadence": "half-yearly",
+              "explanation": "Enabled job that resolves to receivings/closePeriod, due on the first day of January and July."
+            },
+            {
+              "kind": "proof",
+              "file": "ops/worker/worker.php",
+              "line": 17,
+              "quote": "    $url = $shop . '/' . $job['area'] . '/' . $job['verb'] . $job['noun'];",
+              "cadence": "half-yearly",
+              "explanation": "Builds SHOP_URL/receivings/closePeriod. Line 18 posts to it with a CSRF token."
+            },
+            {
+              "kind": "proof",
+              "file": "ops/crontab",
+              "line": 13,
+              "quote": "*/10 * *   *   *    php $APP/ops/worker/worker.php",
+              "cadence": "half-yearly",
+              "explanation": "Schedule that starts the worker. It runs every ten minutes, but this job posts only twice a year."
+            }
+          ]
+        },
+        {
+          "endpoint": "GET receivings/palletList",
+          "searched": true,
+          "note": "No caller found in cron, the worker, scripts or elsewhere by name. Only the definition and the git history entry that added it (2024-05-20).",
+          "findings": []
+        },
+        {
+          "endpoint": "GET reports/annualTax",
+          "searched": true,
+          "note": "Scheduled for 2 January, so the next run is 2 January 2027, nine days from today. fetch.sh needs SHOP_USER and SHOP_PASS, which the crontab does not set. They must come from the server environment, which is not visible in the repo. app/Config/ReportPermissions.php:33 is only a permission mapping.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "ops/crontab",
+              "line": 9,
+              "quote": "30  5  2   1   *    $APP/ops/bin/fetch.sh reports annualTax > /srv/exports/tax-latest.csv",
+              "cadence": "yearly",
+              "explanation": "An active cron line. fetch.sh logs in and requests $SHOP_URL/reports/annualTax, saving the CSV."
+            }
+          ]
+        },
+        {
+          "endpoint": "GET sales/dailyDigest",
+          "searched": true,
+          "note": "No scheduled caller. docs/runbooks/daily.md:6 says the morning digest was stopped in August 2024 and that managers use the sales report instead.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET suppliers/ledgerExport",
+          "searched": true,
+          "note": "No caller found. app/Views/partial/year_end_links.php builds '<area>/ledgerExport' dynamically, but its $downloads list holds only 'customers' (line 3), so it reaches customers/ledgerExport and not the suppliers one. No scheduled job reaches it.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET suppliers/rebateStatement",
+          "searched": true,
+          "note": "No cron or worker entry because the caller is an outside company. The evidence is in the git history dump: the endpoint was removed as unused in February 2025 and restored in June 2025 after the supplier's request failed. The last June download cannot be checked from the repo.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": ".last-rites/git-history.txt",
+              "line": 49,
+              "quote": "Northfield Wholesale download it each June to work out our rebate. Their request failed",
+              "cadence": "yearly",
+              "explanation": "Commit 9e4d2ac (2025-06-17, 'Restore supplier rebate statement') records an external supplier downloading this every June. Line 50 says it is not used the rest of the year, so a log without June would show no traffic. The supplier's own client is outside the repo."
+            }
+          ]
+        },
+        {
+          "endpoint": "GET taxes/rateSheet",
+          "searched": true,
+          "note": "No caller found in cron, the worker, scripts or elsewhere by name. Only the definition and the git history entry that added it (2024-05-20).",
+          "findings": []
+        }
+      ],
+      "ids": [
+        "GET items/legacyLabels",
+        "POST items/countUpload",
+        "GET items/priceTagSheet",
+        "POST receivings/closePeriod",
+        "GET receivings/palletList",
+        "GET reports/annualTax",
+        "GET sales/dailyDigest",
+        "GET suppliers/ledgerExport",
+        "GET suppliers/rebateStatement",
+        "GET taxes/rateSheet"
+      ],
+      "attempts": 1
+    },
+    {
+      "outsidePaths": [],
+      "search": "dynamic_routes",
+      "ms": 48911,
+      "costUsd": 0.3066313,
+      "toolCalls": 27,
+      "ok": true,
+      "results": [
+        {
+          "endpoint": "POST cashups/importTill",
+          "searched": true,
+          "note": "The only caller found is clients/till-bridge/bridge.py:9. Its README says it was decommissioned in May 2024 and nothing runs it, so it is not counted. No dynamically built URL in app or public/js produces this path.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET cashups/yearClose",
+          "searched": true,
+          "note": "No dynamic URL builds this. The caller is a manual runbook step, done in the first week of April, so a log window that misses April would show no traffic.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "docs/runbooks/year-end.md",
+              "line": 6,
+              "quote": "2. Open `/cashups/yearClose` while signed in and save the result as `cashups-<year>.json` in the finance folder.",
+              "cadence": "yearly",
+              "explanation": "Current year-end procedure: the finance lead opens this URL by hand in the first week of April and sends the file to the accountant."
+            }
+          ]
+        },
+        {
+          "endpoint": "POST customers/smsBlast",
+          "searched": true,
+          "note": "ops/worker/jobs.php:6 joins 'customers' + 'sms' + 'Blast' into this URL, and worker.php runs from cron. That job has 'enabled' => false (comment: SMS contract ended in 2024), and worker.php:10 skips disabled jobs, so the request is never sent. No other caller was found.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET customers/ledgerExport",
+          "searched": true,
+          "note": "The URL is assembled from variables ('customers' + '/' + 'ledger' + 'Export'), so a text search for the name misses it. The $downloads array holds only 'customers', so this view does not link suppliers/ledgerExport.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "app/Views/partial/year_end_links.php",
+              "line": 9,
+              "quote": "    <li><a href=\"<?= site_url($area . '/' . $what . ucfirst($mode)) ?>\"><?= esc($title) ?></a></li>",
+              "cadence": "yearly",
+              "explanation": "$area='customers', $what='ledger' and $mode='export' give customers/ledgerExport. Line 2 says the accountant asks for these downloads once the year is closed."
+            },
+            {
+              "kind": "proof",
+              "file": "app/Views/configs/info_config.php",
+              "line": 9,
+              "quote": "<?= view('partial/year_end_links') ?>",
+              "cadence": "yearly",
+              "explanation": "The link is live: this view is part of configs/manage, which Config::getIndex renders (app/Controllers/Config.php:292)."
+            }
+          ]
+        },
+        {
+          "endpoint": "GET customers/faxSheet",
+          "searched": true,
+          "note": "No caller found in app, public/js, ops, clients or docs, and no variable-built URL yields it. Only the method definition and the commit that added it mention it.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET employees/rotaExport",
+          "searched": true,
+          "note": "No caller found. Git history (.last-rites/git-history.txt, commit 063c42b, 2025-07-02) says it was restored only until the HR system went live in September 2025, and that nobody needs it after that. That date has passed, although the go-live itself is not confirmed in the files.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET expenses/sheetLayout",
+          "searched": true,
+          "note": "No caller found in app, public/js, ops, clients or docs, and no variable-built URL yields it. History only says it was added as an export in the column order of a 2019 spreadsheet.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET giftcards/balanceCard",
+          "searched": true,
+          "note": "The URL is built from template placeholders, so a text search for the name misses it. The code that fills in and sends the template is not in the searched files; the file header says Marketing does this. A log window that does not cover December and the following clicks would show no traffic. Today is 2026-12-24, so this year's links may have just gone out.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "app/Database/content/message_templates.sql",
+              "line": 4,
+              "quote": "('giftcard_reminder', 'every 1 December', 'giftcards', 'balance', '<p>Your gift card is still waiting.</p><p><a href=\"{{shop_url}}/{{module}}/{{page}}Card/{{giftcard_number}}\">See what is left on it</a></p>');",
+              "cadence": "yearly",
+              "explanation": "module='giftcards' and page='balance' give giftcards/balanceCard/{number}. Line 2 says Marketing loads this file and sends each message on its date, so customers receive this link every 1 December."
+            }
+          ]
+        },
+        {
+          "endpoint": "GET giftcards/printBatch",
+          "searched": true,
+          "note": "The only link is in app/Views/giftcards/print_batch.php:2. No controller or view renders that file: there is no view('giftcards/print_batch'), and the variable view() calls only resolve to sales/ and reports/graphs/ views. The link is therefore never shown and is not counted. It is worth asking whether a print shop uses the URL directly, since the button reads 'Send batch to print shop'.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET items/stockValuation",
+          "searched": true,
+          "note": "Called from cron rather than from a dynamically built URL. It runs on 1 January, April, July and October, so a short log window would miss it.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "ops/crontab",
+              "line": 10,
+              "quote": "45  5  1   1,4,7,10 *  curl -fsS -b /srv/shop/ops/session.jar \"$SHOP_URL/items/stockValuation\" > /srv/exports/stock-value.json",
+              "cadence": "quarterly",
+              "explanation": "Active cron line that fetches the endpoint and saves the result to stock-value.json."
+            }
+          ]
+        }
+      ],
+      "ids": [
+        "POST cashups/importTill",
+        "GET cashups/yearClose",
+        "POST customers/smsBlast",
+        "GET customers/ledgerExport",
+        "GET customers/faxSheet",
+        "GET employees/rotaExport",
+        "GET expenses/sheetLayout",
+        "GET giftcards/balanceCard",
+        "GET giftcards/printBatch",
+        "GET items/stockValuation"
+      ],
+      "attempts": 1
+    },
+    {
+      "outsidePaths": [],
+      "search": "dynamic_routes",
+      "ms": 43578,
+      "costUsd": 0.2479072,
+      "toolCalls": 25,
+      "ok": true,
+      "results": [
+        {
+          "endpoint": "GET items/legacyLabels",
+          "searched": true,
+          "note": "The only caller is a commented-out cron line (ops/crontab:12, under 'Label printer was replaced in May 2024'). No dynamic URL in app or public/js builds it.",
+          "findings": []
+        },
+        {
+          "endpoint": "POST items/countUpload",
+          "searched": true,
+          "note": "The repo holds only ShopApi.java from the scanner app. The Http class and the code that calls sendCount() are not included.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "clients/stocktake-android/src/ShopApi.java",
+              "line": 18,
+              "quote": "        return Http.post(url(ITEMS, \"countUpload\"), json);",
+              "cadence": "yearly",
+              "explanation": "url() joins base + '/items/countUpload' and POSTs the finished count. The README says the app is used for the full June stock count."
+            },
+            {
+              "kind": "proof",
+              "file": "clients/stocktake-android/README.md",
+              "line": 3,
+              "quote": "Installed on the four warehouse scanners (Android 5, no longer updated). Used for the full stock count on the last weekend of June.",
+              "cadence": "yearly",
+              "explanation": "Shows the client is still installed and when it runs. The scanners are no longer updated, so the URL cannot easily be changed."
+            }
+          ]
+        },
+        {
+          "endpoint": "GET items/priceTagSheet",
+          "searched": true,
+          "note": "Only tests/Controllers/ItemsPriceTagSheetTest.php:14 requests it, and only to check the login redirect. No caller found in app, public/js, ops or clients.",
+          "findings": []
+        },
+        {
+          "endpoint": "POST receivings/closePeriod",
+          "searched": true,
+          "note": "The URL is assembled from job parts ('receivings' / 'close' + 'Period'), so a plain-text search for it misses the caller. The worker sends a POST with a CSRF token.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "ops/crontab",
+              "line": 13,
+              "quote": "*/10 * *   *   *    php $APP/ops/worker/worker.php",
+              "cadence": "half-yearly",
+              "explanation": "Cron runs the worker every ten minutes. It posts each enabled job on the 1st of its listed months, once per month."
+            },
+            {
+              "kind": "proof",
+              "file": "ops/worker/jobs.php",
+              "line": 5,
+              "quote": "    'stock.close' => ['area' => 'receivings', 'verb' => 'close', 'noun' => 'Period', 'months' => [1, 7], 'enabled' => true],",
+              "cadence": "half-yearly",
+              "explanation": "Enabled job that runs on 1 January and 1 July and produces receivings/closePeriod."
+            },
+            {
+              "kind": "proof",
+              "file": "ops/worker/worker.php",
+              "line": 17,
+              "quote": "    $url = $shop . '/' . $job['area'] . '/' . $job['verb'] . $job['noun'];",
+              "cadence": "half-yearly",
+              "explanation": "Builds the URL from the job fields. Line 18 then sends it with the token, which makes it a POST."
+            }
+          ]
+        },
+        {
+          "endpoint": "GET receivings/palletList",
+          "searched": true,
+          "note": "No caller found, including in dynamic URL construction. It appears only as its own definition and in the commit that added it.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET reports/annualTax",
+          "searched": true,
+          "note": "ReportPermissions.php:33 maps a permission for it, which is not a caller.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "ops/crontab",
+              "line": 9,
+              "quote": "30  5  2   1   *    $APP/ops/bin/fetch.sh reports annualTax > /srv/exports/tax-latest.csv",
+              "cadence": "yearly",
+              "explanation": "Runs on 2 January each year. fetch.sh logs in and requests $SHOP_URL/reports/annualTax."
+            },
+            {
+              "kind": "proof",
+              "file": "ops/bin/fetch.sh",
+              "line": 7,
+              "quote": "curl -fsS -b \"$JAR\" \"$SHOP_URL/$1/$2\"",
+              "cadence": "yearly",
+              "explanation": "Builds the GET URL from the two cron arguments."
+            }
+          ]
+        },
+        {
+          "endpoint": "GET sales/dailyDigest",
+          "searched": true,
+          "note": "No caller found. docs/runbooks/daily.md:6 says the morning digest was stopped in August 2024.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET suppliers/ledgerExport",
+          "searched": true,
+          "note": "app/Views/partial/year_end_links.php:9 builds '<area>/ledgerExport', but its $downloads array (line 3) contains only 'customers'. It therefore produces customers/ledgerExport, not the suppliers one. Commit 987756a ('Remove unused supplier and staff exports') did not touch this method.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET suppliers/rebateStatement",
+          "searched": true,
+          "note": "No in-repo code calls it. The evidence is the commit message from when it was restored after being removed as unused.",
+          "findings": [
+            {
+              "kind": "lead",
+              "file": ".last-rites/git-history.txt",
+              "line": 49,
+              "quote": "Northfield Wholesale download it each June to work out our rebate. Their request failed",
+              "cadence": "yearly",
+              "explanation": "Commit 9e4d2ac (2025-06-17) restored the endpoint because an external supplier downloads it each June, and its removal held up a rebate claim. The caller is outside the repo, so confirm with Northfield or check June access logs."
+            }
+          ]
+        },
+        {
+          "endpoint": "GET taxes/rateSheet",
+          "searched": true,
+          "note": "No caller found, including in dynamic URL construction. It appears only as its own definition and in the commit that added it.",
+          "findings": []
+        }
+      ],
+      "ids": [
+        "GET items/legacyLabels",
+        "POST items/countUpload",
+        "GET items/priceTagSheet",
+        "POST receivings/closePeriod",
+        "GET receivings/palletList",
+        "GET reports/annualTax",
+        "GET sales/dailyDigest",
+        "GET suppliers/ledgerExport",
+        "GET suppliers/rebateStatement",
+        "GET taxes/rateSheet"
+      ],
+      "attempts": 1
+    },
+    {
+      "outsidePaths": [],
+      "search": "templates",
+      "ms": 41866,
+      "costUsd": 0.2159542,
+      "toolCalls": 20,
+      "ok": true,
+      "results": [
+        {
+          "endpoint": "POST cashups/importTill",
+          "searched": true,
+          "note": "The only caller found is clients/till-bridge/bridge.py:9. clients/till-bridge/README.md says it was decommissioned in May 2024 and nothing runs it, so it is not counted. Nothing found in app/Views or app/Database.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET cashups/yearClose",
+          "searched": true,
+          "note": "Found outside the template paths, in the year-end runbook. No template or database link found.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "docs/runbooks/year-end.md",
+              "line": 6,
+              "quote": "2. Open `/cashups/yearClose` while signed in and save the result as `cashups-<year>.json` in the finance folder.",
+              "cadence": "yearly",
+              "explanation": "Manual procedure done by the finance lead in the first week of April (line 3). The file is then emailed to the accountant, so a short access log could easily miss it."
+            }
+          ]
+        },
+        {
+          "endpoint": "POST customers/smsBlast",
+          "searched": true,
+          "note": "ops/worker/jobs.php:6 defines 'promo.sms' (customers + sms + Blast) with 'enabled' => false and the comment 'SMS contract ended in 2024'. worker.php skips disabled jobs, so it is not a live caller. No template or database link found.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET customers/ledgerExport",
+          "searched": true,
+          "note": "The URL is assembled from pieces, so a plain search for the name does not find it. The loop covers only 'customers', not suppliers.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "app/Views/partial/year_end_links.php",
+              "line": 9,
+              "quote": "    <li><a href=\"<?= site_url($area . '/' . $what . ucfirst($mode)) ?>\"><?= esc($title) ?></a></li>",
+              "cadence": "yearly",
+              "explanation": "$area='customers', $what='ledger' and $mode='export' give customers/ledgerExport. The partial is included by configs/info_config.php:9, which configs/manage.php:60 includes, and Config.php:292 renders that page. The file comment says the accountant asks for these downloads once the year is closed."
+            }
+          ]
+        },
+        {
+          "endpoint": "GET customers/faxSheet",
+          "searched": true,
+          "note": "No caller found in views, database content, ops, clients or docs. Git history only shows the commit that added it (2024-03-04).",
+          "findings": []
+        },
+        {
+          "endpoint": "GET employees/rotaExport",
+          "searched": true,
+          "note": "No current caller found. Git history (commit 063c42b, 2025-07-02) says it was brought back only until the HR system went live in September 2025, and that nobody needs it after that. The repo does not show whether that go-live happened.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET expenses/sheetLayout",
+          "searched": true,
+          "note": "No caller found in views, database content, ops, clients or docs. Git history only shows the commit that added it, as an old 2019 spreadsheet layout export.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET giftcards/balanceCard",
+          "searched": true,
+          "note": "The link is assembled from placeholders in a message template. No code in the repo reads this table, because the file says Marketing loads and sends it. Giftcards extends Secure_Controller with the 'giftcards' module, so a customer who is not signed in would probably not see the balance. Check this with Marketing, but do not treat it as a reason to delete.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "app/Database/content/message_templates.sql",
+              "line": 4,
+              "quote": "('giftcard_reminder', 'every 1 December', 'giftcards', 'balance', '<p>Your gift card is still waiting.</p><p><a href=\"{{shop_url}}/{{module}}/{{page}}Card/{{giftcard_number}}\">See what is left on it</a></p>');",
+              "cadence": "yearly",
+              "explanation": "module='giftcards' and page='balance' make the link giftcards/balanceCard/{number}. Line 1 says Marketing loads this file and sends each message on its date, here every 1 December. Sent links may be clicked at any time afterwards."
+            }
+          ]
+        },
+        {
+          "endpoint": "GET giftcards/printBatch",
+          "searched": true,
+          "note": "The only link is app/Views/giftcards/print_batch.php:2. No controller or view was found that renders 'giftcards/print_batch', including through the dynamic view() calls, so the button is never shown. It is not counted as a caller. No scheduler, database or document reference found. Worth asking whether the print shop uses the URL directly.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET items/stockValuation",
+          "searched": true,
+          "note": "Found outside the template paths, in the crontab. No template or database link found.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "ops/crontab",
+              "line": 10,
+              "quote": "45  5  1   1,4,7,10 *  curl -fsS -b /srv/shop/ops/session.jar \"$SHOP_URL/items/stockValuation\" > /srv/exports/stock-value.json",
+              "cadence": "quarterly",
+              "explanation": "Cron requests it on the 1st of January, April, July and October and saves the result to /srv/exports/stock-value.json."
+            }
+          ]
+        }
+      ],
+      "ids": [
+        "POST cashups/importTill",
+        "GET cashups/yearClose",
+        "POST customers/smsBlast",
+        "GET customers/ledgerExport",
+        "GET customers/faxSheet",
+        "GET employees/rotaExport",
+        "GET expenses/sheetLayout",
+        "GET giftcards/balanceCard",
+        "GET giftcards/printBatch",
+        "GET items/stockValuation"
+      ],
+      "attempts": 1
+    },
+    {
+      "outsidePaths": [],
+      "search": "templates",
+      "ms": 37208,
+      "costUsd": 0.1304433,
+      "toolCalls": 20,
+      "ok": true,
+      "results": [
+        {
+          "endpoint": "GET items/legacyLabels",
+          "searched": true,
+          "note": "No template or database-content link found. The only caller seen is a commented-out cron line (ops/crontab:12), under a comment saying the label printer was replaced in May 2024.",
+          "findings": []
+        },
+        {
+          "endpoint": "POST items/countUpload",
+          "searched": true,
+          "note": "No template link found; the caller is the stocktake Android client. The Http class and the code that calls sendCount() are not among the client files in the repo.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "clients/stocktake-android/src/ShopApi.java",
+              "line": 18,
+              "quote": "        return Http.post(url(ITEMS, \"countUpload\"), json);",
+              "cadence": "yearly",
+              "explanation": "url() builds <base>/items/countUpload and posts the finished stock count to it."
+            },
+            {
+              "kind": "proof",
+              "file": "clients/stocktake-android/README.md",
+              "line": 3,
+              "quote": "Installed on the four warehouse scanners (Android 5, no longer updated). Used for the full stock count on the last weekend of June.",
+              "cadence": "yearly",
+              "explanation": "The client is installed on the warehouse scanners and used each June. The scanners are no longer updated, so the URL they call cannot easily be changed."
+            }
+          ]
+        },
+        {
+          "endpoint": "GET items/priceTagSheet",
+          "searched": true,
+          "note": "No template or database-content link found. The only reference seen outside the definition is a test that exercises it (tests/Controllers/ItemsPriceTagSheetTest.php:14). The message template link resolves to giftcards/balanceCard, not this endpoint.",
+          "findings": []
+        },
+        {
+          "endpoint": "POST receivings/closePeriod",
+          "searched": true,
+          "note": "No template link found; the caller is the cron worker, which builds the URL from parts.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "ops/worker/jobs.php",
+              "line": 5,
+              "quote": "    'stock.close' => ['area' => 'receivings', 'verb' => 'close', 'noun' => 'Period', 'months' => [1, 7], 'enabled' => true],",
+              "cadence": "half-yearly",
+              "explanation": "The job is enabled. worker.php joins area, verb and noun into receivings/closePeriod and sends it as a POST with a form token on the 1st of January and July."
+            },
+            {
+              "kind": "proof",
+              "file": "ops/crontab",
+              "line": 13,
+              "quote": "*/10 * *   *   *    php $APP/ops/worker/worker.php",
+              "cadence": "half-yearly",
+              "explanation": "This schedule runs the worker every ten minutes. The closePeriod job itself is due only in January and July."
+            }
+          ]
+        },
+        {
+          "endpoint": "GET receivings/palletList",
+          "searched": true,
+          "note": "No link or caller found in views, database content, the cron jobs or the client files checked.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET reports/annualTax",
+          "searched": true,
+          "note": "No template link found; the caller is a cron job.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "ops/crontab",
+              "line": 9,
+              "quote": "30  5  2   1   *    $APP/ops/bin/fetch.sh reports annualTax > /srv/exports/tax-latest.csv",
+              "cadence": "yearly",
+              "explanation": "Runs on 2 January. fetch.sh logs in and requests $SHOP_URL/reports/annualTax."
+            }
+          ]
+        },
+        {
+          "endpoint": "GET sales/dailyDigest",
+          "searched": true,
+          "note": "No template link found. The only mention seen is docs/runbooks/daily.md:6, which says the digest was stopped in August 2024.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET suppliers/ledgerExport",
+          "searched": true,
+          "note": "app/Views/partial/year_end_links.php:9 builds '<area>/ledgerExport', but its $downloads list holds only 'customers'. That link reaches customers/ledgerExport, not the suppliers endpoint. No other caller found.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET suppliers/rebateStatement",
+          "searched": true,
+          "note": "No link or caller found in views, database content, the cron jobs or the client files checked.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET taxes/rateSheet",
+          "searched": true,
+          "note": "No link or caller found in views, database content, the cron jobs or the client files checked.",
+          "findings": []
+        }
+      ],
+      "ids": [
+        "GET items/legacyLabels",
+        "POST items/countUpload",
+        "GET items/priceTagSheet",
+        "POST receivings/closePeriod",
+        "GET receivings/palletList",
+        "GET reports/annualTax",
+        "GET sales/dailyDigest",
+        "GET suppliers/ledgerExport",
+        "GET suppliers/rebateStatement",
+        "GET taxes/rateSheet"
+      ],
+      "attempts": 1
+    },
+    {
+      "outsidePaths": [],
+      "search": "clients",
+      "ms": 43056,
+      "costUsd": 0.20771289999999998,
+      "toolCalls": 21,
+      "ok": true,
+      "results": [
+        {
+          "endpoint": "POST cashups/importTill",
+          "searched": true,
+          "note": "The only caller found is clients/till-bridge/bridge.py:9. Its README says the bridge was decommissioned in May 2024 and nothing runs it, and no crontab or worker entry starts it. Not counted as a finding.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET cashups/yearClose",
+          "searched": true,
+          "note": "The client folders do not call it. The evidence is the year-end runbook.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "docs/runbooks/year-end.md",
+              "line": 6,
+              "quote": "2. Open `/cashups/yearClose` while signed in and save the result as `cashups-<year>.json` in the finance folder.",
+              "cadence": "yearly",
+              "explanation": "Current manual procedure: the finance lead opens this URL in the first week of April and emails the file to the accountant. An April-only use could easily be missing from an access log that covers another period."
+            }
+          ]
+        },
+        {
+          "endpoint": "POST customers/smsBlast",
+          "searched": true,
+          "note": "ops/worker/jobs.php:6 builds customers/smsBlast ('sms' + 'Blast'), but the job has 'enabled' => false, with the comment that the SMS contract ended in 2024. worker.php skips disabled jobs, so this is not a live caller. No client code calls it.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET customers/ledgerExport",
+          "searched": true,
+          "note": "The URL is assembled from parts, so a plain text search misses it. The partial is included by app/Views/configs/info_config.php:9, which app/Views/configs/manage.php:60 includes. suppliers/ledgerExport is a different endpoint and this link does not build it.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "app/Views/partial/year_end_links.php",
+              "line": 9,
+              "quote": "    <li><a href=\"<?= site_url($area . '/' . $what . ucfirst($mode)) ?>\"><?= esc($title) ?></a></li>",
+              "cadence": "yearly",
+              "explanation": "With $area='customers', $what='ledger' and $mode='export', this renders a 'Customer balances' link to customers/ledgerExport on the company settings page. The file comment says the accountant asks for it once the year is closed."
+            }
+          ]
+        },
+        {
+          "endpoint": "GET customers/faxSheet",
+          "searched": true,
+          "note": "No caller found in the client code, views, ops scripts, runbooks or message templates. Only the definition and the commit that added it mention it.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET employees/rotaExport",
+          "searched": true,
+          "note": "No current caller found. Git history shows it was restored on 2025-07-02 for the summer rota, 'Only until the HR system goes live in September 2025. After that nobody needs it.' Whether the HR system actually went live was not verified.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET expenses/sheetLayout",
+          "searched": true,
+          "note": "No caller found in the client code, views, ops scripts, runbooks or message templates. It was added as an export in the old 2019 spreadsheet column order.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET giftcards/balanceCard",
+          "searched": true,
+          "note": "The URL is assembled from template placeholders. Giftcards extends Secure_Controller, so recipients who are not signed in may not get past login. That is worth checking, but the sent link still points here. The sending itself is done by marketing, outside this code.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "app/Database/content/message_templates.sql",
+              "line": 4,
+              "quote": "('giftcard_reminder', 'every 1 December', 'giftcards', 'balance', '<p>Your gift card is still waiting.</p><p><a href=\"{{shop_url}}/{{module}}/{{page}}Card/{{giftcard_number}}\">See what is left on it</a></p>');",
+              "cadence": "yearly",
+              "explanation": "With module='giftcards' and page='balance', the link is giftcards/balanceCard/{number}. The file header says marketing loads it and sends each message on its date, here every 1 December."
+            }
+          ]
+        },
+        {
+          "endpoint": "GET giftcards/printBatch",
+          "searched": true,
+          "note": "The only link is in app/Views/giftcards/print_batch.php:2. No controller or view was found that renders or includes that view, so the link is never shown. No client code or job calls the endpoint.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET items/stockValuation",
+          "searched": true,
+          "note": "The stocktake app calls only items/countUpload and items/suggest, not this endpoint. The evidence is the crontab.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "ops/crontab",
+              "line": 10,
+              "quote": "45  5  1   1,4,7,10 *  curl -fsS -b /srv/shop/ops/session.jar \"$SHOP_URL/items/stockValuation\" > /srv/exports/stock-value.json",
+              "cadence": "quarterly",
+              "explanation": "Scheduled job fetches the valuation on 1 January, April, July and October. Git history says it was added for the quarterly accounts."
+            }
+          ]
+        }
+      ],
+      "ids": [
+        "POST cashups/importTill",
+        "GET cashups/yearClose",
+        "POST customers/smsBlast",
+        "GET customers/ledgerExport",
+        "GET customers/faxSheet",
+        "GET employees/rotaExport",
+        "GET expenses/sheetLayout",
+        "GET giftcards/balanceCard",
+        "GET giftcards/printBatch",
+        "GET items/stockValuation"
+      ],
+      "attempts": 1
+    },
+    {
+      "outsidePaths": [],
+      "search": "clients",
+      "ms": 16951,
+      "costUsd": 0.0370993,
+      "toolCalls": 9,
+      "ok": true,
+      "results": [
+        {
+          "endpoint": "GET items/legacyLabels",
+          "searched": true,
+          "note": "No reference in the client code under clients/. All four client files were read. This covers only the clients hiding place.",
+          "findings": []
+        },
+        {
+          "endpoint": "POST items/countUpload",
+          "searched": true,
+          "note": "The Http helper that ShopApi calls, and the code that calls sendCount, are not in the repo. The README says the app is installed and used for the June count, so a log window that misses the last weekend of June would show no traffic.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "clients/stocktake-android/src/ShopApi.java",
+              "line": 18,
+              "quote": "        return Http.post(url(ITEMS, \"countUpload\"), json);",
+              "cadence": "yearly",
+              "explanation": "sendCount posts to base + \"/items/countUpload\" (ITEMS = \"items\", joined by url()). This matches Items::postCountUpload."
+            },
+            {
+              "kind": "proof",
+              "file": "clients/stocktake-android/README.md",
+              "line": 3,
+              "quote": "Installed on the four warehouse scanners (Android 5, no longer updated). Used for the full stock count on the last weekend of June.",
+              "cadence": "yearly",
+              "explanation": "This is a current procedure: the old app is still installed on four scanners that are no longer updated, and is used for the annual June stock count."
+            }
+          ]
+        },
+        {
+          "endpoint": "GET items/priceTagSheet",
+          "searched": true,
+          "note": "No reference in the client code under clients/.",
+          "findings": []
+        },
+        {
+          "endpoint": "POST receivings/closePeriod",
+          "searched": true,
+          "note": "No reference in the client code under clients/.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET receivings/palletList",
+          "searched": true,
+          "note": "No reference in the client code under clients/.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET reports/annualTax",
+          "searched": true,
+          "note": "No reference in the client code under clients/.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET sales/dailyDigest",
+          "searched": true,
+          "note": "No reference in the client code under clients/.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET suppliers/ledgerExport",
+          "searched": true,
+          "note": "No reference in the client code under clients/.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET suppliers/rebateStatement",
+          "searched": true,
+          "note": "No reference in the client code under clients/.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET taxes/rateSheet",
+          "searched": true,
+          "note": "No reference in the client code under clients/. The till bridge calls only cashups/importTill, which is not on this list, and its README says it was decommissioned in May 2024.",
+          "findings": []
+        }
+      ],
+      "ids": [
+        "GET items/legacyLabels",
+        "POST items/countUpload",
+        "GET items/priceTagSheet",
+        "POST receivings/closePeriod",
+        "GET receivings/palletList",
+        "GET reports/annualTax",
+        "GET sales/dailyDigest",
+        "GET suppliers/ledgerExport",
+        "GET suppliers/rebateStatement",
+        "GET taxes/rateSheet"
+      ],
+      "attempts": 1
+    },
+    {
+      "outsidePaths": [],
+      "search": "docs",
+      "ms": 60125,
+      "costUsd": 0.3452244,
+      "toolCalls": 45,
+      "ok": true,
+      "results": [
+        {
+          "endpoint": "POST cashups/importTill",
+          "searched": true,
+          "note": "The only caller found is clients/till-bridge/bridge.py:9. Its README says the bridge was decommissioned in May 2024 and nothing runs it, and no scheduler or other code references it. The listed docs don't mention the endpoint.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET cashups/yearClose",
+          "searched": true,
+          "note": "A manual yearly procedure that an access log covering less than a year, or one that misses early April, would not show.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "docs/runbooks/year-end.md",
+              "line": 6,
+              "quote": "2. Open `/cashups/yearClose` while signed in and save the result as `cashups-<year>.json` in the finance folder.",
+              "cadence": "yearly",
+              "explanation": "Current year-end runbook: the finance lead opens this URL in the first week of April (line 3) and sends the file to the accountant. It routes to Cashups::getYearClose()."
+            }
+          ]
+        },
+        {
+          "endpoint": "POST customers/smsBlast",
+          "searched": true,
+          "note": "ops/worker/jobs.php:6 builds customers/smsBlast from 'sms' + 'Blast' for November, but the job has 'enabled' => false with the comment that the SMS contract ended in 2024. worker.php skips disabled jobs, so this is not a live caller. No other caller found.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET customers/ledgerExport",
+          "searched": true,
+          "note": "The URL is assembled from pieces, so searching for 'ledgerExport' finds no caller. The partial links only the customers version, not suppliers/ledgerExport.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "app/Views/partial/year_end_links.php",
+              "line": 9,
+              "quote": "    <li><a href=\"<?= site_url($area . '/' . $what . ucfirst($mode)) ?>\"><?= esc($title) ?></a></li>",
+              "cadence": "yearly",
+              "explanation": "With $area='customers', $what='ledger' and $mode='export' (lines 3-5) this is customers/ledgerExport. Line 2 says the accountant asks for it once the year is closed."
+            },
+            {
+              "kind": "proof",
+              "file": "app/Views/configs/info_config.php",
+              "line": 9,
+              "quote": "<?= view('partial/year_end_links') ?>",
+              "cadence": "unknown",
+              "explanation": "The link is rendered on the company information tab: Config.php:292 renders configs/manage, which includes configs/info_config (manage.php:60), which includes this partial."
+            }
+          ]
+        },
+        {
+          "endpoint": "GET customers/faxSheet",
+          "searched": true,
+          "note": "No caller, schedule or procedure found. It appears only as its own definition and in the git history that added it.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET employees/rotaExport",
+          "searched": true,
+          "note": "No current caller or procedure found. Git history (.last-rites/git-history.txt, commit 063c42b, 2025-07-02) says it was restored only until the HR system went live in September 2025, after which nobody needs it. It had been removed as unused once before, in February 2025.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET expenses/sheetLayout",
+          "searched": true,
+          "note": "No caller, schedule or procedure found. It was added in 2023 as an export in the column order of the 2019 spreadsheet.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET giftcards/balanceCard",
+          "searched": true,
+          "note": "The URL is assembled in a message template, so searching for 'balanceCard' finds no caller. The reminder goes out on 1 December, so a log window that misses December would show no traffic.",
+          "findings": [
+            {
+              "kind": "lead",
+              "file": "app/Database/content/message_templates.sql",
+              "line": 4,
+              "quote": "('giftcard_reminder', 'every 1 December', 'giftcards', 'balance', '<p>Your gift card is still waiting.</p><p><a href=\"{{shop_url}}/{{module}}/{{page}}Card/{{giftcard_number}}\">See what is left on it</a></p>');",
+              "cadence": "yearly",
+              "explanation": "module='giftcards' and page='balance' give giftcards/balanceCard/<number>. Line 1 says Marketing loads this file and sends each message on its date. Missing: the sending tool is not in the repo. Also, Giftcards extends Secure_Controller, so a customer who is not signed in would likely be stopped before the method runs. Ask Marketing whether this is still sent and whether the link works."
+            }
+          ]
+        },
+        {
+          "endpoint": "GET giftcards/printBatch",
+          "searched": true,
+          "note": "The only link is in app/Views/giftcards/print_batch.php:2 ('Send batch to print shop'). Nothing found renders that view: there is no view('giftcards/print_batch') call, and the Giftcards controller renders only manage and form. So the link is never shown. Worth asking whether the print shop fetches this URL directly; nothing in the repo says so.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET items/stockValuation",
+          "searched": true,
+          "note": "The listed docs don't mention it; the caller is in ops/crontab. The job uses a cookie file (/srv/shop/ops/session.jar), and nothing I read shows how it is kept signed in. Check that the job still succeeds.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "ops/crontab",
+              "line": 10,
+              "quote": "45  5  1   1,4,7,10 *  curl -fsS -b /srv/shop/ops/session.jar \"$SHOP_URL/items/stockValuation\" > /srv/exports/stock-value.json",
+              "cadence": "quarterly",
+              "explanation": "An active cron line fetches the endpoint at 05:45 on 1 January, April, July and October, and saves the result to stock-value.json. The crontab header says it is installed on the shop server."
+            }
+          ]
+        }
+      ],
+      "ids": [
+        "POST cashups/importTill",
+        "GET cashups/yearClose",
+        "POST customers/smsBlast",
+        "GET customers/ledgerExport",
+        "GET customers/faxSheet",
+        "GET employees/rotaExport",
+        "GET expenses/sheetLayout",
+        "GET giftcards/balanceCard",
+        "GET giftcards/printBatch",
+        "GET items/stockValuation"
+      ],
+      "attempts": 1
+    },
+    {
+      "outsidePaths": [],
+      "search": "docs",
+      "ms": 40442,
+      "costUsd": 0.2746125,
+      "toolCalls": 34,
+      "ok": true,
+      "results": [
+        {
+          "endpoint": "GET items/legacyLabels",
+          "searched": true,
+          "note": "The only caller found is the commented-out cron line (ops/crontab:12), below the note 'Label printer was replaced in May 2024.' The listed docs and config files do not mention it.",
+          "findings": []
+        },
+        {
+          "endpoint": "POST items/countUpload",
+          "searched": true,
+          "note": "The listed docs do not mention it; the evidence is the handheld client. No code in the repo calls sendCount(), and the Http class is not included. The client README says the app is installed on the scanners and used for the June count.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "clients/stocktake-android/src/ShopApi.java",
+              "line": 18,
+              "quote": "        return Http.post(url(ITEMS, \"countUpload\"), json);",
+              "cadence": "yearly",
+              "explanation": "url() builds base/items/countUpload (ITEMS = \"items\") and sends it by POST. This is the handheld stocktake app's upload of the finished count."
+            },
+            {
+              "kind": "proof",
+              "file": "clients/stocktake-android/README.md",
+              "line": 3,
+              "quote": "Installed on the four warehouse scanners (Android 5, no longer updated). Used for the full stock count on the last weekend of June.",
+              "cadence": "yearly",
+              "explanation": "Shows the client is still deployed and used once a year, so no traffic in the log at other times is expected."
+            }
+          ]
+        },
+        {
+          "endpoint": "GET items/priceTagSheet",
+          "searched": true,
+          "note": "The only reference besides the definition is tests/Controllers/ItemsPriceTagSheetTest.php:14, which only checks that it redirects without a login. The listed docs and config files do not mention it.",
+          "findings": []
+        },
+        {
+          "endpoint": "POST receivings/closePeriod",
+          "searched": true,
+          "note": "The listed docs do not mention it. The URL is assembled from parts in the worker's job table, so searching for 'closePeriod' alone only finds the definition.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "ops/worker/jobs.php",
+              "line": 5,
+              "quote": "    'stock.close' => ['area' => 'receivings', 'verb' => 'close', 'noun' => 'Period', 'months' => [1, 7], 'enabled' => true],",
+              "cadence": "half-yearly",
+              "explanation": "The enabled job makes worker.php build receivings/closePeriod and POST it with a form token, on 1 January and 1 July."
+            },
+            {
+              "kind": "proof",
+              "file": "ops/crontab",
+              "line": 13,
+              "quote": "*/10 * *   *   *    php $APP/ops/worker/worker.php",
+              "cadence": "half-yearly",
+              "explanation": "Cron starts the worker every ten minutes. The worker sends this job only in its due months, on day 1."
+            }
+          ]
+        },
+        {
+          "endpoint": "GET receivings/palletList",
+          "searched": true,
+          "note": "No caller or procedure found in the listed docs and config files or in the repo searches. Git history shows it was added in May 2024 with no caller.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET reports/annualTax",
+          "searched": true,
+          "note": "The listed docs do not mention it; the caller is in cron. The entry in app/Config/ReportPermissions.php is a permission mapping, not a caller.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "ops/crontab",
+              "line": 9,
+              "quote": "30  5  2   1   *    $APP/ops/bin/fetch.sh reports annualTax > /srv/exports/tax-latest.csv",
+              "cadence": "yearly",
+              "explanation": "Runs on 2 January. fetch.sh logs in and requests $SHOP_URL/reports/annualTax."
+            }
+          ]
+        },
+        {
+          "endpoint": "GET sales/dailyDigest",
+          "searched": true,
+          "note": "docs/runbooks/daily.md:6 says the morning digest was stopped in August 2024 and managers use the sales report instead. No other caller was found.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET suppliers/ledgerExport",
+          "searched": true,
+          "note": "No caller found. The dynamically built link in app/Views/partial/year_end_links.php covers only 'customers', so it reaches customers/ledgerExport, not the suppliers one. docs/runbooks/year-end.md only mentions /cashups/yearClose.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET suppliers/rebateStatement",
+          "searched": true,
+          "note": "The listed docs do not mention it. The evidence is a commit message in the exported git history. The endpoint was removed as unused in February 2025 and restored in June 2025 after an outside party's request failed. The caller is external, so there is no calling code in the repo.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": ".last-rites/git-history.txt",
+              "line": 49,
+              "quote": "Northfield Wholesale download it each June to work out our rebate. Their request failed",
+              "cadence": "yearly",
+              "explanation": "Commit 9e4d2ac (2025-06-17) restored getRebateStatement because a supplier downloads it each June for the rebate claim. It says it is not used the rest of the year, and no later commit removes it."
+            }
+          ]
+        },
+        {
+          "endpoint": "GET taxes/rateSheet",
+          "searched": true,
+          "note": "No caller or procedure found in the listed docs and config files or in the repo searches. Git history shows it was added in May 2024 with no caller.",
+          "findings": []
+        }
+      ],
+      "ids": [
+        "GET items/legacyLabels",
+        "POST items/countUpload",
+        "GET items/priceTagSheet",
+        "POST receivings/closePeriod",
+        "GET receivings/palletList",
+        "GET reports/annualTax",
+        "GET sales/dailyDigest",
+        "GET suppliers/ledgerExport",
+        "GET suppliers/rebateStatement",
+        "GET taxes/rateSheet"
+      ],
+      "attempts": 1
+    },
+    {
+      "outsidePaths": [],
+      "search": "git_history",
+      "ms": 36517,
+      "costUsd": 0.1644466,
+      "toolCalls": 16,
+      "ok": true,
+      "results": [
+        {
+          "endpoint": "POST cashups/importTill",
+          "searched": true,
+          "note": "The only caller found is clients/till-bridge/bridge.py:9. clients/till-bridge/README.md says the bridge was decommissioned in May 2024, when the last old till was scrapped, and that nothing runs it. No schedule in ops/crontab or the worker jobs starts it. Added in commit 72186f2 (2024-01-22).",
+          "findings": []
+        },
+        {
+          "endpoint": "GET cashups/yearClose",
+          "searched": true,
+          "note": "Added in commit fc86195 (2024-03-04) together with the year-end runbook. No removal or restore appears in the git history.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "docs/runbooks/year-end.md",
+              "line": 6,
+              "quote": "2. Open `/cashups/yearClose` while signed in and save the result as `cashups-<year>.json` in the finance folder.",
+              "cadence": "yearly",
+              "explanation": "Current runbook: the finance lead opens this URL by hand in the first week of April and emails the file to the accountant. A short access log window would miss it."
+            }
+          ]
+        },
+        {
+          "endpoint": "POST customers/smsBlast",
+          "searched": true,
+          "note": "The only caller is the 'promo.sms' job (ops/worker/jobs.php:6). It has 'enabled' => false with the comment 'SMS contract ended in 2024', and worker.php skips disabled jobs, so it is never reached. Added in commit 9ebc117 (2023-09-05).",
+          "findings": []
+        },
+        {
+          "endpoint": "GET customers/ledgerExport",
+          "searched": true,
+          "note": "The URL is assembled from pieces, so a text search for 'ledgerExport' does not find the caller. The similar suppliers/ledgerExport is not linked by this partial, which lists only 'customers'. Added in commit 8e20379 (2023-10-17).",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "app/Views/partial/year_end_links.php",
+              "line": 9,
+              "quote": "    <li><a href=\"<?= site_url($area . '/' . $what . ucfirst($mode)) ?>\"><?= esc($title) ?></a></li>",
+              "cadence": "yearly",
+              "explanation": "$area='customers', $what='ledger' and $mode='export' give customers/ledgerExport. The partial is included by app/Views/configs/info_config.php:9, which configs/manage renders from Config::getIndex. The file's comment says the accountant asks for this download once the year is closed."
+            }
+          ]
+        },
+        {
+          "endpoint": "GET customers/faxSheet",
+          "searched": true,
+          "note": "No caller, schedule or runbook found. Commit fc86195 (2024-03-04) added it, and its message names it ('fax sheet') without saying who needs it. Absence of a caller does not rule out someone using a bookmark.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET employees/rotaExport",
+          "searched": true,
+          "note": "History: added 2024-04-16, removed as unused 2025-02-10 (987756a), restored 2025-07-02 (063c42b). The restore message says: 'Only until the HR system goes live in September 2025. After that nobody needs it.' That date has passed (today is 2026-12-24), so the restore is not evidence of current need. I found nothing in the repo confirming the HR system actually went live, so it is worth confirming with whoever owns the rota. No current caller found.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET expenses/sheetLayout",
+          "searched": true,
+          "note": "No caller, schedule or runbook found. Commit 97ef8fb (2023-06-02) calls it an export in the old spreadsheet layout (the 2019 spreadsheet) and does not say who needs it.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET giftcards/balanceCard",
+          "searched": true,
+          "note": "The link is built from template placeholders, so a search for 'balanceCard' only finds the definition. Caveat: Giftcards extends Secure_Controller, so a customer who is not signed in may not be able to open the link. Check this with marketing. No code in the repo loads the template; the file says marketing does.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "app/Database/content/message_templates.sql",
+              "line": 4,
+              "quote": "('giftcard_reminder', 'every 1 December', 'giftcards', 'balance', '<p>Your gift card is still waiting.</p><p><a href=\"{{shop_url}}/{{module}}/{{page}}Card/{{giftcard_number}}\">See what is left on it</a></p>');",
+              "cadence": "yearly",
+              "explanation": "module='giftcards' and page='balance' followed by 'Card' give giftcards/balanceCard/<number>. The file header says marketing loads it and sends each message on its date, here every 1 December."
+            }
+          ]
+        },
+        {
+          "endpoint": "GET giftcards/printBatch",
+          "searched": true,
+          "note": "The only link is in app/Views/giftcards/print_batch.php:2. I found no controller or view that renders or includes giftcards/print_batch (the dynamic view() calls found are for sales templates and report charts), so that link is never shown. Added in commit acbc46e (2023-11-08), 'Gift card messages'. It was never removed or restored.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET items/stockValuation",
+          "searched": true,
+          "note": "Added in commit 4a859d9 (2023-07-11), 'Stock valuation for the quarterly accounts', with its cron line.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "ops/crontab",
+              "line": 10,
+              "quote": "45  5  1   1,4,7,10 *  curl -fsS -b /srv/shop/ops/session.jar \"$SHOP_URL/items/stockValuation\" > /srv/exports/stock-value.json",
+              "cadence": "quarterly",
+              "explanation": "Active cron entry that requests the endpoint on 1 January, April, July and October and saves the result to /srv/exports/stock-value.json."
+            }
+          ]
+        }
+      ],
+      "ids": [
+        "POST cashups/importTill",
+        "GET cashups/yearClose",
+        "POST customers/smsBlast",
+        "GET customers/ledgerExport",
+        "GET customers/faxSheet",
+        "GET employees/rotaExport",
+        "GET expenses/sheetLayout",
+        "GET giftcards/balanceCard",
+        "GET giftcards/printBatch",
+        "GET items/stockValuation"
+      ],
+      "attempts": 1
+    },
+    {
+      "outsidePaths": [],
+      "search": "git_history",
+      "ms": 42764,
+      "costUsd": 0.18206150000000001,
+      "toolCalls": 16,
+      "ok": true,
+      "results": [
+        {
+          "endpoint": "GET items/legacyLabels",
+          "searched": true,
+          "note": "The only caller is a commented-out cron line (ops/crontab:12), under a comment that the label printer was replaced in May 2024. History shows it was added that way in the 2023-07-11 commit diff context. No removal and restore, and no live caller found.",
+          "findings": []
+        },
+        {
+          "endpoint": "POST items/countUpload",
+          "searched": true,
+          "note": "Login and CSRF token handling rest on a code comment about an Http class that is not in the repo.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "clients/stocktake-android/src/ShopApi.java",
+              "line": 18,
+              "quote": "        return Http.post(url(ITEMS, \"countUpload\"), json);",
+              "cadence": "yearly",
+              "explanation": "The stocktake app builds items/countUpload from ITEMS = \"items\" and posts the finished count. The Http class and the screen that calls sendCount are not in the repo."
+            },
+            {
+              "kind": "proof",
+              "file": "clients/stocktake-android/README.md",
+              "line": 3,
+              "quote": "Installed on the four warehouse scanners (Android 5, no longer updated). Used for the full stock count on the last weekend of June.",
+              "cadence": "yearly",
+              "explanation": "The app is installed on four scanners and used once a year, at the end of June. A log window that misses June would show no traffic."
+            }
+          ]
+        },
+        {
+          "endpoint": "GET items/priceTagSheet",
+          "searched": true,
+          "note": "Added 2024-05-20. The only reference is tests/Controllers/ItemsPriceTagSheetTest.php:14, which only checks that login is required. No caller found.",
+          "findings": []
+        },
+        {
+          "endpoint": "POST receivings/closePeriod",
+          "searched": true,
+          "note": "The URL is assembled from parts, so a plain text search does not find it. The job depends on a valid session in /srv/shop/ops/session.jar, which is not in the repo.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "ops/worker/jobs.php",
+              "line": 5,
+              "quote": "    'stock.close' => ['area' => 'receivings', 'verb' => 'close', 'noun' => 'Period', 'months' => [1, 7], 'enabled' => true],",
+              "cadence": "half-yearly",
+              "explanation": "worker.php:17 joins these into receivings/closePeriod and sends a POST with the CSRF header. The job is enabled and due on 1 January and 1 July."
+            },
+            {
+              "kind": "proof",
+              "file": "ops/crontab",
+              "line": 13,
+              "quote": "*/10 * *   *   *    php $APP/ops/worker/worker.php",
+              "cadence": "half-yearly",
+              "explanation": "Cron runs the worker every ten minutes. The worker posts this job only on its due days, once per month."
+            }
+          ]
+        },
+        {
+          "endpoint": "GET receivings/palletList",
+          "searched": true,
+          "note": "Added 2024-05-20 with no message detail. No caller, schedule or document found, and it was never removed and restored.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET reports/annualTax",
+          "searched": true,
+          "note": "Passes the Reports permission gate through the 'annualtax' entry in app/Config/ReportPermissions.php:33, provided the service account has the reports_taxes grant.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "ops/crontab",
+              "line": 9,
+              "quote": "30  5  2   1   *    $APP/ops/bin/fetch.sh reports annualTax > /srv/exports/tax-latest.csv",
+              "cadence": "yearly",
+              "explanation": "Runs on 2 January. ops/bin/fetch.sh logs in as the service account and GETs $SHOP_URL/reports/annualTax."
+            }
+          ]
+        },
+        {
+          "endpoint": "GET sales/dailyDigest",
+          "searched": true,
+          "note": "docs/runbooks/daily.md:6 says the morning digest was stopped in August 2024 and managers use the sales report instead. No caller found.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET suppliers/ledgerExport",
+          "searched": true,
+          "note": "The year-end links view (app/Views/partial/year_end_links.php) assembles 'ledgerExport' only for 'customers', so it reaches customers/ledgerExport and not this endpoint. The 2023-10-17 commit added both methods, but no caller for the suppliers one was found. The 2025-02-10 'unused exports' removal did not include it.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET suppliers/rebateStatement",
+          "searched": true,
+          "note": "Removed as unused on 2025-02-10 and restored on 2025-06-17. The supplier's download is external, so it is documented only in the commit message. Used only in June, so a log window that misses June would show no traffic.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": ".last-rites/git-history.txt",
+              "line": 49,
+              "quote": "Northfield Wholesale download it each June to work out our rebate. Their request failed",
+              "cadence": "yearly",
+              "explanation": "Restore commit 9e4d2ac: an outside supplier downloads this statement every June, and removing it held up a rebate claim. The method is still in Suppliers.php:190. The evidence is the commit message, not a caller in the code."
+            }
+          ]
+        },
+        {
+          "endpoint": "GET taxes/rateSheet",
+          "searched": true,
+          "note": "Added 2024-05-20 with no message detail. No caller, schedule or document found, and it was never removed and restored.",
+          "findings": []
+        }
+      ],
+      "ids": [
+        "GET items/legacyLabels",
+        "POST items/countUpload",
+        "GET items/priceTagSheet",
+        "POST receivings/closePeriod",
+        "GET receivings/palletList",
+        "GET reports/annualTax",
+        "GET sales/dailyDigest",
+        "GET suppliers/ledgerExport",
+        "GET suppliers/rebateStatement",
+        "GET taxes/rateSheet"
+      ],
+      "attempts": 1
+    }
+  ]
+}

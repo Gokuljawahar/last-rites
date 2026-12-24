@@ -7,10 +7,14 @@
   "bin": {
     "last-rites": "src/cli.js"
   },
+  "files": ["src"],
   "engines": {
     "node": ">=20"
   },
   "scripts": {
+    "setup:demo": "node demo/get-shop.mjs",
+    "bench": "node bench/run.mjs",
+    "bench:live": "node bench/run.mjs --live",
     "test": "node --test test/*.test.js"
   },
   "dependencies": {

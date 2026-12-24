@@ -2,6 +2,11 @@
   "repo": "../.work/shop",
   "approver": "Gokul (@Gokuljawahar)",
   "phpImage": "jekkos/opensourcepos:3.4.4",
+  "page": {
+    "repoUrl": "https://github.com/Gokuljawahar/last-rites-demo-shop",
+    "simulated": "Simulated for this demo: the access log, these 20 endpoints and their callers, and the old mobile client. The shop itself is Open Source Point of Sale 3.4.4.",
+    "prs": { "GET customers/faxSheet": "https://github.com/Gokuljawahar/last-rites-demo-shop/pull/1" }
+  },
   "log": { "file": "access.log", "start": "2026-09-22", "end": "2026-12-20", "minDays": 90 },
   "sources": {
     "schedules": { "paths": ["ops"] },
