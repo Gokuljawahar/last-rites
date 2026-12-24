@@ -1,0 +1,54 @@
+245 endpoints, 11037 log lines over 90 days, 8 with no traffic
+  templates [1]: done in 40s, 22 look-ups
+  schedules [1]: done in 44s, 35 look-ups
+  clients [1]: done in 47s, 27 look-ups
+  dynamic_routes [1]: done in 55s, 29 look-ups
+  docs [1]: done in 43s, 37 look-ups
+  git_history [1]: done in 56s, 19 look-ups
+
+NOT PROVEN POST loyalty_sync/record_tap
+    docker/nginx/pos_gateway.conf:9 points to a caller that runs at an unknown interval; 90 days of logs cannot rule it out
+    Irys gate is shut: 1 critical signal(s) unresolved
+
+KEEP       GET loyalty_sync/batch_pull
+    docker/cron/ospos-tasks:4  15 2 * * * root /app/scripts/nightly_loyalty_sync.sh >> /var/log/ospos-loyalty-sync.log 2>&1
+      Scheduled at 02:15 every day. It runs scripts/nightly_loyalty_sync.sh, which curls loyalty_sync/batch_pull. Installation of this cron file on the server was not verified.
+    scripts/nightly_loyalty_sync.sh:16  "${OSPOS_BASE_URL}/${SYNC_CONTROLLER}/${SYNC_ACTION}?since=${SINCE_DATE}" \
+      SYNC_CONTROLLER=loyalty_sync and SYNC_ACTION=batch_pull (lines 7-8), so this GET reaches getBatch_pull with the sync token header.
+
+RETIRE     POST loyalty_sync/sync_tiers
+    every required search finished with no proof of life
+
+KEEP       GET settlements/index
+    app/Views/home/office.php:19  <a href="<?= base_url($module->module_id) ?>"><?= lang("Module.$module->module_id") ?></a>
+      The office menu links each granted module by its id. For module 'settlements' this is GET settlements, which routes to the default getIndex.
+    app/Database/Migrations/20261215000000_add_settlements_module.php:45  'menu_group'    => 'office',
+      The migration registers the settlements module and grants it in the office menu, so the menu link above is shown.
+    app/Views/partial/header.php:91  <a href="<?= base_url($module->module_id) ?>" title="<?= lang("Module.$module->module_id") ?>" class="menu-icon">
+      The navigation bar renders a link for each allowed module; for module_id 'settlements' this is GET /settlements, which runs getIndex.
+    app/Database/Migrations/20261215000000_add_settlements_module.php:20  'module_id'     => 'settlements',
+      Registers the module that the dynamic menu links are generated from.
+    app/Views/home/office.php:18  <a href="<?= base_url($module->module_id) ?>"><img src="<?= base_url("images/menubar/$module->module_id.svg") ?>" style="border-width: 0; height: 64px; max-width: 64px;" alt="Menubar Image"></a>
+      The office page links every granted module by its id. The migration registers module 'settlements' with an office grant, so the link goes to /settlements, whose default method is getIndex.
+
+KEEP       POST settlements/approve_variance
+    public/js/settlements_panel.js:28  var endpoint = baseUrl + '/' + moduleName + '/' + workflow + '_variance';
+      The click handler POSTs to this URL. moduleName is 'settlements' and workflow is 'approve'. The script is loaded by panel.php, which getIndex renders.
+    app/Views/settlements/panel.php:66  data-workflow="approve">
+      The Approve button on each batch row supplies the workflow value used to build the URL.
+
+KEEP       GET settlements/export_ledger
+    app/Views/settlements/panel.php:22  <a href="<?= esc($export_url) ?>" class="btn btn-default btn-sm">
+      The 'Export Ledger CSV' button on the settlements panel links to export_url, which getIndex sets from Settlement_lib::getExportUrl().
+    app/Libraries/Settlement_lib.php:25  '%s/%s_%s',
+      getExportUrl() formats moduleSlug, exportAction and exportTarget into settlements/export_ledger.
+    app/Libraries/Settlement_lib.php:24  return site_url(sprintf(
+      Builds '%s/%s_%s' from moduleSlug='settlements', exportAction='export' and exportTarget='ledger', giving settlements/export_ledger.
+
+RETIRE     POST settlements/reopen_batch
+    every required search finished with no proof of life
+
+RETIRE     GET settlements/archive_preview
+    every required search finished with no proof of life
+
+3 retire, 4 keep, 1 not proven. 6 agent runs, 103s, $1.36 at list price.

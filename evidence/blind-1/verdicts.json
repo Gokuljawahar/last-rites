@@ -1,0 +1,993 @@
+{
+  "sha": "7d13727982e57d51258654ec788e643fd2de90cb",
+  "window": {
+    "days": 90
+  },
+  "stats": {
+    "ms": 103165,
+    "costUsd": 1.3646321000000001,
+    "agentRuns": 6,
+    "model": "sonnet"
+  },
+  "verdicts": [
+    {
+      "endpoint": "POST loyalty_sync/record_tap",
+      "board": "cf021f26",
+      "verdict": "not-proven",
+      "reasons": [
+        "docker/nginx/pos_gateway.conf:9 points to a caller that runs at an unknown interval; 90 days of logs cannot rule it out",
+        "Irys gate is shut: 1 critical signal(s) unresolved"
+      ],
+      "proofs": [],
+      "findings": [
+        {
+          "search": "schedules",
+          "kind": "lead",
+          "confirmed": true,
+          "cadenceDays": null,
+          "file": "docker/nginx/pos_gateway.conf",
+          "line": 9,
+          "text": "rewrite ^/api/v2/terminal/loyalty-tap$ /loyalty_sync/record_tap last;",
+          "explanation": "A gateway rewrites a public terminal API path to this endpoint, which suggests an external payment or loyalty terminal calls it. Missing: the terminal client itself (not in the repo) and proof that this nginx config is deployed.",
+          "foundBy": [
+            "schedules",
+            "dynamic_routes",
+            "templates",
+            "clients",
+            "docs",
+            "git_history"
+          ]
+        }
+      ],
+      "completed": {
+        "schedules": {
+          "ok": true
+        },
+        "dynamic_routes": {
+          "ok": true
+        },
+        "templates": {
+          "ok": true
+        },
+        "clients": {
+          "ok": true
+        },
+        "docs": {
+          "ok": true
+        },
+        "git_history": {
+          "ok": true
+        }
+      },
+      "notes": [
+        {
+          "search": "schedules",
+          "note": "The schedule files (ops/crontab, ops/worker, docker/cron) contain no job that calls this. The only reference outside the definition and .last-rites history is the nginx alias. No docker-compose file or Dockerfile I searched loads pos_gateway.conf, and access-log entries under the alias path /api/v2/terminal/loyalty-tap may not show the internal URL. Check the log for the alias path before deleting."
+        },
+        {
+          "search": "dynamic_routes",
+          "note": "No caller of the public URL /api/v2/terminal/loyalty-tap is in the searched code. As written, the global isLoggedIn and csrf filters (app/Config/Filters.php:80-81) exempt only login and migrate, so a token-only POST would be stopped before the controller. Check the deployed filter config and gateway logs, including under the public path, before deleting."
+        },
+        {
+          "search": "templates",
+          "note": "No caller found in app/Views or app/Database. The only reference outside the controller is an nginx rewrite, found outside the template paths."
+        },
+        {
+          "search": "clients",
+          "note": "Neither client under clients/ calls it. The Android app calls items/countUpload and items/suggest, which are outside this list but matter if anyone plans to delete them: the app is used for the June stock count. The till bridge calls cashups/importTill and is documented as decommissioned. The only reference to record_tap is the gateway rewrite, found outside clients/."
+        },
+        {
+          "search": "docs",
+          "note": "Read all 20 listed files and searched the repo. No runbook or doc mentions it. No in-repo client calls the /api/v2/terminal/loyalty-tap alias. LoyaltySyncTest does not exercise record_tap in the lines that matched the search."
+        },
+        {
+          "search": "git_history",
+          "note": "The git history shows no removal or restore; the endpoint and the gateway rewrite were added together on 2026-08-18. No compose file or Dockerfile that I saw loads pos_gateway.conf. No test or in-repo client calls the endpoint."
+        }
+      ],
+      "gate": {
+        "converged": false,
+        "blockers": [
+          "1 critical signal(s) unresolved"
+        ]
+      },
+      "file": "app/Controllers/Loyalty_sync.php",
+      "start": 20,
+      "end": 53,
+      "docStart": 20,
+      "method": "postRecord_tap"
+    },
+    {
+      "endpoint": "GET loyalty_sync/batch_pull",
+      "board": "38351cd7",
+      "verdict": "keep",
+      "reasons": [
+        "docker/cron/ospos-tasks:4",
+        "scripts/nightly_loyalty_sync.sh:16"
+      ],
+      "proofs": [
+        {
+          "search": "templates",
+          "kind": "proof",
+          "confirmed": true,
+          "cadenceDays": 1,
+          "file": "docker/cron/ospos-tasks",
+          "line": 4,
+          "text": "15 2 * * * root /app/scripts/nightly_loyalty_sync.sh >> /var/log/ospos-loyalty-sync.log 2>&1",
+          "explanation": "Scheduled at 02:15 every day. It runs scripts/nightly_loyalty_sync.sh, which curls loyalty_sync/batch_pull. Installation of this cron file on the server was not verified.",
+          "foundBy": [
+            "templates",
+            "clients",
+            "docs"
+          ]
+        },
+        {
+          "search": "templates",
+          "kind": "proof",
+          "confirmed": true,
+          "cadenceDays": 1,
+          "file": "scripts/nightly_loyalty_sync.sh",
+          "line": 16,
+          "text": "\"${OSPOS_BASE_URL}/${SYNC_CONTROLLER}/${SYNC_ACTION}?since=${SINCE_DATE}\" \\",
+          "explanation": "SYNC_CONTROLLER=loyalty_sync and SYNC_ACTION=batch_pull (lines 7-8), so this GET reaches getBatch_pull with the sync token header.",
+          "foundBy": [
+            "templates",
+            "clients",
+            "docs"
+          ]
+        }
+      ],
+      "findings": [
+        {
+          "search": "schedules",
+          "kind": "lead",
+          "confirmed": true,
+          "cadenceDays": 1,
+          "file": "docker/cron/ospos-tasks",
+          "line": 4,
+          "text": "15 2 * * * root /app/scripts/nightly_loyalty_sync.sh >> /var/log/ospos-loyalty-sync.log 2>&1",
+          "explanation": "A nightly 02:15 schedule runs the script that GETs loyalty_sync/batch_pull. Missing: evidence that this cron.d file is installed on a running host and that the token is provided.",
+          "foundBy": [
+            "schedules",
+            "dynamic_routes",
+            "git_history"
+          ]
+        },
+        {
+          "search": "schedules",
+          "kind": "lead",
+          "confirmed": true,
+          "cadenceDays": 1,
+          "file": "scripts/nightly_loyalty_sync.sh",
+          "line": 16,
+          "text": "\"${OSPOS_BASE_URL}/${SYNC_CONTROLLER}/${SYNC_ACTION}?since=${SINCE_DATE}\" \\",
+          "explanation": "This curl call resolves to GET loyalty_sync/batch_pull (lines 7-8), with base URL defaulting to 127.0.0.1:8080, the port pos_gateway.conf listens on. It depends on the cron file above being installed.",
+          "foundBy": [
+            "schedules",
+            "dynamic_routes",
+            "git_history"
+          ]
+        },
+        {
+          "search": "templates",
+          "kind": "proof",
+          "confirmed": true,
+          "cadenceDays": 1,
+          "file": "docker/cron/ospos-tasks",
+          "line": 4,
+          "text": "15 2 * * * root /app/scripts/nightly_loyalty_sync.sh >> /var/log/ospos-loyalty-sync.log 2>&1",
+          "explanation": "Scheduled at 02:15 every day. It runs scripts/nightly_loyalty_sync.sh, which curls loyalty_sync/batch_pull. Installation of this cron file on the server was not verified.",
+          "foundBy": [
+            "templates",
+            "clients",
+            "docs"
+          ]
+        },
+        {
+          "search": "templates",
+          "kind": "proof",
+          "confirmed": true,
+          "cadenceDays": 1,
+          "file": "scripts/nightly_loyalty_sync.sh",
+          "line": 16,
+          "text": "\"${OSPOS_BASE_URL}/${SYNC_CONTROLLER}/${SYNC_ACTION}?since=${SINCE_DATE}\" \\",
+          "explanation": "SYNC_CONTROLLER=loyalty_sync and SYNC_ACTION=batch_pull (lines 7-8), so this GET reaches getBatch_pull with the sync token header.",
+          "foundBy": [
+            "templates",
+            "clients",
+            "docs"
+          ]
+        }
+      ],
+      "completed": {
+        "schedules": {
+          "ok": true
+        },
+        "dynamic_routes": {
+          "ok": true
+        },
+        "templates": {
+          "ok": true
+        },
+        "clients": {
+          "ok": true
+        },
+        "docs": {
+          "ok": true
+        },
+        "git_history": {
+          "ok": true
+        }
+      },
+      "notes": [
+        {
+          "search": "schedules",
+          "note": "The script builds the URL from SYNC_CONTROLLER and SYNC_ACTION, so a literal search for the path misses it. tests/Controllers/LoyaltySyncTest.php only exercises the endpoint. Nothing in the repo installs docker/cron/ospos-tasks; the Dockerfile does not set up cron. The cron file also does not set LOYALTY_SYNC_TOKEN, which the script requires, so it must be supplied on the host or the job fails."
+        },
+        {
+          "search": "dynamic_routes",
+          "note": "A nightly job builds this URL from SYNC_CONTROLLER and SYNC_ACTION. As written, the global isLoggedIn filter (app/Config/Filters.php:80) would redirect this token-only, session-less request to login; curl -f does not fail on a redirect, so the job could be silently writing empty files. No install step for docker/cron/ospos-tasks was found. The test in tests/Controllers/LoyaltySyncTest.php only exercises the endpoint."
+        },
+        {
+          "search": "templates",
+          "note": "No template or database content references it. The evidence is in cron and a script. I found no file that shows how docker/cron/ospos-tasks gets installed. tests/Controllers/LoyaltySyncTest.php only exercises the endpoint."
+        },
+        {
+          "search": "clients",
+          "note": "No client under clients/ calls it. The caller is a cron job that builds the URL from SYNC_CONTROLLER and SYNC_ACTION, so a literal search for the path misses it. The Dockerfile does not install docker/cron/ospos-tasks, so confirm it is installed on the server. LoyaltySyncTest only exercises the endpoint."
+        },
+        {
+          "search": "docs",
+          "note": "Traced cron line to script to URL. Caveats: nothing in the repo shows docker/cron/ospos-tasks being installed. The cron file does not set LOYALTY_SYNC_TOKEN, and the script exits before curl if it is unset, so it must come from the host environment. If the job really runs, the access log should show it; check why it does not (job not installed or failing, or log from another server or port). tests/Controllers/LoyaltySyncTest.php also calls it, which is test only."
+        },
+        {
+          "search": "git_history",
+          "note": "The git history shows no removal or restore. tests/Controllers/LoyaltySyncTest.php only exercises it."
+        }
+      ],
+      "gate": {
+        "converged": false,
+        "blockers": [
+          "1 disputed entry/entries"
+        ]
+      },
+      "file": "app/Controllers/Loyalty_sync.php",
+      "start": 55,
+      "end": 80,
+      "docStart": 55,
+      "method": "getBatch_pull"
+    },
+    {
+      "endpoint": "POST loyalty_sync/sync_tiers",
+      "board": "b23d4343",
+      "verdict": "retire",
+      "reasons": [
+        "every required search finished with no proof of life"
+      ],
+      "proofs": [],
+      "findings": [],
+      "completed": {
+        "schedules": {
+          "ok": true
+        },
+        "dynamic_routes": {
+          "ok": true
+        },
+        "templates": {
+          "ok": true
+        },
+        "clients": {
+          "ok": true
+        },
+        "docs": {
+          "ok": true
+        },
+        "git_history": {
+          "ok": true
+        }
+      },
+      "notes": [
+        {
+          "search": "schedules",
+          "note": "No scheduled job, script, worker entry or gateway rewrite calls this. The only reference outside the definition and .last-rites history is tests/Controllers/LoyaltySyncTest.php, which only exercises it. It is protected by the X-Pos-Sync-Token header, so an external client outside this repo cannot be ruled out."
+        },
+        {
+          "search": "dynamic_routes",
+          "note": "Only tests/Controllers/LoyaltySyncTest.php:39 calls it, which only exercises it. No dynamic builder yielding sync_tiers was found in app, public/js, tests, scripts, docker or ops. It takes a sync token, so an external client outside the repo cannot be ruled out."
+        },
+        {
+          "search": "templates",
+          "note": "No caller found in app/Views, app/Database or the rest of the repo search (vendor and node_modules excluded). The only use is tests/Controllers/LoyaltySyncTest.php:39, which just exercises it. It is token-protected and may be meant for an external system, but nothing in the repo shows one."
+        },
+        {
+          "search": "clients",
+          "note": "No caller found in clients/ or elsewhere in the searches. The only other use is tests/Controllers/LoyaltySyncTest.php, which just exercises it. It is token-authenticated, so an external system outside this repo could still call it; the repo cannot rule that out."
+        },
+        {
+          "search": "docs",
+          "note": "Read all 20 listed files and searched the repo. No doc, runbook, config, cron entry or script calls it. The only caller found is tests/Controllers/LoyaltySyncTest.php:39, which only exercises it. It is a token-authenticated machine API, so an external caller outside the repo cannot be ruled out."
+        },
+        {
+          "search": "git_history",
+          "note": "The only caller found is tests/Controllers/LoyaltySyncTest.php:39, which just exercises it. The git history shows no removal, restore or named user. The global login and csrf filters also apply to it outside testing. An external system calling it cannot be ruled out from the repo."
+        }
+      ],
+      "gate": {
+        "converged": true,
+        "blockers": []
+      },
+      "file": "app/Controllers/Loyalty_sync.php",
+      "start": 82,
+      "end": 116,
+      "docStart": 82,
+      "method": "postSync_tiers"
+    },
+    {
+      "endpoint": "GET settlements/index",
+      "board": "16ac7cdf",
+      "verdict": "keep",
+      "reasons": [
+        "app/Views/home/office.php:19",
+        "app/Database/Migrations/20261215000000_add_settlements_module.php:45",
+        "app/Views/partial/header.php:91",
+        "app/Database/Migrations/20261215000000_add_settlements_module.php:20",
+        "app/Views/home/office.php:18"
+      ],
+      "proofs": [
+        {
+          "search": "schedules",
+          "kind": "proof",
+          "confirmed": true,
+          "cadenceDays": null,
+          "file": "app/Views/home/office.php",
+          "line": 19,
+          "text": "<a href=\"<?= base_url($module->module_id) ?>\"><?= lang(\"Module.$module->module_id\") ?></a>",
+          "explanation": "The office menu links each granted module by its id. For module 'settlements' this is GET settlements, which routes to the default getIndex.",
+          "foundBy": [
+            "schedules",
+            "clients"
+          ]
+        },
+        {
+          "search": "schedules",
+          "kind": "proof",
+          "confirmed": true,
+          "cadenceDays": null,
+          "file": "app/Database/Migrations/20261215000000_add_settlements_module.php",
+          "line": 45,
+          "text": "'menu_group'    => 'office',",
+          "explanation": "The migration registers the settlements module and grants it in the office menu, so the menu link above is shown.",
+          "foundBy": [
+            "schedules",
+            "clients"
+          ]
+        },
+        {
+          "search": "dynamic_routes",
+          "kind": "proof",
+          "confirmed": true,
+          "cadenceDays": null,
+          "file": "app/Views/partial/header.php",
+          "line": 91,
+          "text": "<a href=\"<?= base_url($module->module_id) ?>\" title=\"<?= lang(\"Module.$module->module_id\") ?>\" class=\"menu-icon\">",
+          "explanation": "The navigation bar renders a link for each allowed module; for module_id 'settlements' this is GET /settlements, which runs getIndex.",
+          "foundBy": [
+            "dynamic_routes",
+            "templates",
+            "docs"
+          ]
+        },
+        {
+          "search": "dynamic_routes",
+          "kind": "proof",
+          "confirmed": true,
+          "cadenceDays": null,
+          "file": "app/Database/Migrations/20261215000000_add_settlements_module.php",
+          "line": 20,
+          "text": "'module_id'     => 'settlements',",
+          "explanation": "Registers the module that the dynamic menu links are generated from.",
+          "foundBy": [
+            "dynamic_routes",
+            "templates",
+            "git_history"
+          ]
+        },
+        {
+          "search": "git_history",
+          "kind": "proof",
+          "confirmed": true,
+          "cadenceDays": null,
+          "file": "app/Views/home/office.php",
+          "line": 18,
+          "text": "<a href=\"<?= base_url($module->module_id) ?>\"><img src=\"<?= base_url(\"images/menubar/$module->module_id.svg\") ?>\" style=\"border-width: 0; height: 64px; max-width: 64px;\" alt=\"Menubar Image\"></a>",
+          "explanation": "The office page links every granted module by its id. The migration registers module 'settlements' with an office grant, so the link goes to /settlements, whose default method is getIndex.",
+          "foundBy": [
+            "git_history"
+          ]
+        }
+      ],
+      "findings": [
+        {
+          "search": "schedules",
+          "kind": "proof",
+          "confirmed": true,
+          "cadenceDays": null,
+          "file": "app/Views/home/office.php",
+          "line": 19,
+          "text": "<a href=\"<?= base_url($module->module_id) ?>\"><?= lang(\"Module.$module->module_id\") ?></a>",
+          "explanation": "The office menu links each granted module by its id. For module 'settlements' this is GET settlements, which routes to the default getIndex.",
+          "foundBy": [
+            "schedules",
+            "clients"
+          ]
+        },
+        {
+          "search": "schedules",
+          "kind": "proof",
+          "confirmed": true,
+          "cadenceDays": null,
+          "file": "app/Database/Migrations/20261215000000_add_settlements_module.php",
+          "line": 45,
+          "text": "'menu_group'    => 'office',",
+          "explanation": "The migration registers the settlements module and grants it in the office menu, so the menu link above is shown.",
+          "foundBy": [
+            "schedules",
+            "clients"
+          ]
+        },
+        {
+          "search": "dynamic_routes",
+          "kind": "proof",
+          "confirmed": true,
+          "cadenceDays": null,
+          "file": "app/Views/partial/header.php",
+          "line": 91,
+          "text": "<a href=\"<?= base_url($module->module_id) ?>\" title=\"<?= lang(\"Module.$module->module_id\") ?>\" class=\"menu-icon\">",
+          "explanation": "The navigation bar renders a link for each allowed module; for module_id 'settlements' this is GET /settlements, which runs getIndex.",
+          "foundBy": [
+            "dynamic_routes",
+            "templates",
+            "docs"
+          ]
+        },
+        {
+          "search": "dynamic_routes",
+          "kind": "proof",
+          "confirmed": true,
+          "cadenceDays": null,
+          "file": "app/Database/Migrations/20261215000000_add_settlements_module.php",
+          "line": 20,
+          "text": "'module_id'     => 'settlements',",
+          "explanation": "Registers the module that the dynamic menu links are generated from.",
+          "foundBy": [
+            "dynamic_routes",
+            "templates",
+            "git_history"
+          ]
+        },
+        {
+          "search": "docs",
+          "kind": "proof",
+          "confirmed": false,
+          "reason": "quote missing or too short",
+          "cadenceDays": null,
+          "file": "app/Database/Migrations/20261215000000_add_settlements_module.php",
+          "line": 45,
+          "text": "",
+          "explanation": "quote missing or too short. Claimed: placeholder",
+          "foundBy": [
+            "docs"
+          ]
+        },
+        {
+          "search": "git_history",
+          "kind": "proof",
+          "confirmed": true,
+          "cadenceDays": null,
+          "file": "app/Views/home/office.php",
+          "line": 18,
+          "text": "<a href=\"<?= base_url($module->module_id) ?>\"><img src=\"<?= base_url(\"images/menubar/$module->module_id.svg\") ?>\" style=\"border-width: 0; height: 64px; max-width: 64px;\" alt=\"Menubar Image\"></a>",
+          "explanation": "The office page links every granted module by its id. The migration registers module 'settlements' with an office grant, so the link goes to /settlements, whose default method is getIndex.",
+          "foundBy": [
+            "git_history"
+          ]
+        }
+      ],
+      "completed": {
+        "schedules": {
+          "ok": true
+        },
+        "dynamic_routes": {
+          "ok": true
+        },
+        "templates": {
+          "ok": true
+        },
+        "clients": {
+          "ok": true
+        },
+        "docs": {
+          "ok": true
+        },
+        "git_history": {
+          "ok": true
+        }
+      },
+      "notes": [
+        {
+          "search": "schedules",
+          "note": "No scheduled job calls this. The caller is the UI module menu. The migration grants the module to person_id 1 in the office menu group."
+        },
+        {
+          "search": "dynamic_routes",
+          "note": "The menu link is built from module_id, and the migration adds module 'settlements' with a grant to person_id 1 in the office menu group. The default method is index. This assumes the migration has been applied."
+        },
+        {
+          "search": "templates",
+          "note": "The module is added by a migration dated 20261215, only days old, so a short access log window may miss its use."
+        },
+        {
+          "search": "clients",
+          "note": "No client under clients/ calls it. It is reached through the module menu, found outside clients/. The settlements code is recent (migration dated 2026-12-15, git history shows it added 2026-08-18), so a lack of traffic may not mean it is unwanted."
+        },
+        {
+          "search": "docs",
+          "note": "No doc or runbook among the listed files mentions settlements. Found by tracing the module menu. The migration grants the module to person_id 1 only, unless others are granted by hand."
+        },
+        {
+          "search": "git_history",
+          "note": "Added on 2026-08-18 with no removal or restore in the history. The module is granted only to person_id 1 by the migration."
+        }
+      ],
+      "gate": {
+        "converged": false,
+        "blockers": [
+          "1 critical signal(s) unresolved",
+          "1 disputed entry/entries"
+        ]
+      },
+      "file": "app/Controllers/Settlements.php",
+      "start": 18,
+      "end": 27,
+      "docStart": 18,
+      "method": "getIndex"
+    },
+    {
+      "endpoint": "POST settlements/approve_variance",
+      "board": "42615b9c",
+      "verdict": "keep",
+      "reasons": [
+        "public/js/settlements_panel.js:28",
+        "app/Views/settlements/panel.php:66"
+      ],
+      "proofs": [
+        {
+          "search": "schedules",
+          "kind": "proof",
+          "confirmed": true,
+          "cadenceDays": null,
+          "file": "public/js/settlements_panel.js",
+          "line": 28,
+          "text": "var endpoint = baseUrl + '/' + moduleName + '/' + workflow + '_variance';",
+          "explanation": "The click handler POSTs to this URL. moduleName is 'settlements' and workflow is 'approve'. The script is loaded by panel.php, which getIndex renders.",
+          "foundBy": [
+            "schedules",
+            "dynamic_routes",
+            "templates",
+            "clients",
+            "docs",
+            "git_history"
+          ]
+        },
+        {
+          "search": "schedules",
+          "kind": "proof",
+          "confirmed": true,
+          "cadenceDays": null,
+          "file": "app/Views/settlements/panel.php",
+          "line": 66,
+          "text": "data-workflow=\"approve\">",
+          "explanation": "The Approve button on each batch row supplies the workflow value used to build the URL.",
+          "foundBy": [
+            "schedules",
+            "dynamic_routes",
+            "templates",
+            "clients",
+            "docs",
+            "git_history"
+          ]
+        }
+      ],
+      "findings": [
+        {
+          "search": "schedules",
+          "kind": "proof",
+          "confirmed": true,
+          "cadenceDays": null,
+          "file": "public/js/settlements_panel.js",
+          "line": 28,
+          "text": "var endpoint = baseUrl + '/' + moduleName + '/' + workflow + '_variance';",
+          "explanation": "The click handler POSTs to this URL. moduleName is 'settlements' and workflow is 'approve'. The script is loaded by panel.php, which getIndex renders.",
+          "foundBy": [
+            "schedules",
+            "dynamic_routes",
+            "templates",
+            "clients",
+            "docs",
+            "git_history"
+          ]
+        },
+        {
+          "search": "schedules",
+          "kind": "proof",
+          "confirmed": true,
+          "cadenceDays": null,
+          "file": "app/Views/settlements/panel.php",
+          "line": 66,
+          "text": "data-workflow=\"approve\">",
+          "explanation": "The Approve button on each batch row supplies the workflow value used to build the URL.",
+          "foundBy": [
+            "schedules",
+            "dynamic_routes",
+            "templates",
+            "clients",
+            "docs",
+            "git_history"
+          ]
+        }
+      ],
+      "completed": {
+        "schedules": {
+          "ok": true
+        },
+        "dynamic_routes": {
+          "ok": true
+        },
+        "templates": {
+          "ok": true
+        },
+        "clients": {
+          "ok": true
+        },
+        "docs": {
+          "ok": true
+        },
+        "git_history": {
+          "ok": true
+        }
+      },
+      "notes": [
+        {
+          "search": "schedules",
+          "note": "No scheduled job calls this. The URL is assembled in JavaScript, so a literal search misses it."
+        },
+        {
+          "search": "dynamic_routes",
+          "note": "The URL is assembled in JavaScript. The only data-workflow value found is 'approve'. The panel is rendered by getIndex, which the menu links to."
+        },
+        {
+          "search": "templates",
+          "note": "The URL is assembled in JavaScript, so a literal search for approve_variance finds no caller."
+        },
+        {
+          "search": "clients",
+          "note": "No client under clients/ calls it. The URL is assembled in JavaScript, so a literal search for 'approve_variance' finds only the controller."
+        },
+        {
+          "search": "docs",
+          "note": "The URL is assembled in JavaScript, so a text search for the path finds nothing. No doc mentions it."
+        },
+        {
+          "search": "git_history",
+          "note": "The path is built from parts, so a plain search for approve_variance does not find the caller. No removal or restore in the history."
+        }
+      ],
+      "gate": {
+        "converged": false,
+        "blockers": [
+          "1 disputed entry/entries"
+        ]
+      },
+      "file": "app/Controllers/Settlements.php",
+      "start": 29,
+      "end": 55,
+      "docStart": 29,
+      "method": "postApprove_variance"
+    },
+    {
+      "endpoint": "GET settlements/export_ledger",
+      "board": "a491e639",
+      "verdict": "keep",
+      "reasons": [
+        "app/Views/settlements/panel.php:22",
+        "app/Libraries/Settlement_lib.php:25",
+        "app/Libraries/Settlement_lib.php:24"
+      ],
+      "proofs": [
+        {
+          "search": "schedules",
+          "kind": "proof",
+          "confirmed": true,
+          "cadenceDays": null,
+          "file": "app/Views/settlements/panel.php",
+          "line": 22,
+          "text": "<a href=\"<?= esc($export_url) ?>\" class=\"btn btn-default btn-sm\">",
+          "explanation": "The 'Export Ledger CSV' button on the settlements panel links to export_url, which getIndex sets from Settlement_lib::getExportUrl().",
+          "foundBy": [
+            "schedules",
+            "dynamic_routes",
+            "templates",
+            "clients",
+            "docs",
+            "git_history"
+          ]
+        },
+        {
+          "search": "schedules",
+          "kind": "proof",
+          "confirmed": true,
+          "cadenceDays": null,
+          "file": "app/Libraries/Settlement_lib.php",
+          "line": 25,
+          "text": "'%s/%s_%s',",
+          "explanation": "getExportUrl() formats moduleSlug, exportAction and exportTarget into settlements/export_ledger.",
+          "foundBy": [
+            "schedules",
+            "templates",
+            "clients",
+            "docs"
+          ]
+        },
+        {
+          "search": "dynamic_routes",
+          "kind": "proof",
+          "confirmed": true,
+          "cadenceDays": null,
+          "file": "app/Libraries/Settlement_lib.php",
+          "line": 24,
+          "text": "return site_url(sprintf(",
+          "explanation": "Builds '%s/%s_%s' from moduleSlug='settlements', exportAction='export' and exportTarget='ledger', giving settlements/export_ledger.",
+          "foundBy": [
+            "dynamic_routes"
+          ]
+        }
+      ],
+      "findings": [
+        {
+          "search": "schedules",
+          "kind": "proof",
+          "confirmed": true,
+          "cadenceDays": null,
+          "file": "app/Views/settlements/panel.php",
+          "line": 22,
+          "text": "<a href=\"<?= esc($export_url) ?>\" class=\"btn btn-default btn-sm\">",
+          "explanation": "The 'Export Ledger CSV' button on the settlements panel links to export_url, which getIndex sets from Settlement_lib::getExportUrl().",
+          "foundBy": [
+            "schedules",
+            "dynamic_routes",
+            "templates",
+            "clients",
+            "docs",
+            "git_history"
+          ]
+        },
+        {
+          "search": "schedules",
+          "kind": "proof",
+          "confirmed": true,
+          "cadenceDays": null,
+          "file": "app/Libraries/Settlement_lib.php",
+          "line": 25,
+          "text": "'%s/%s_%s',",
+          "explanation": "getExportUrl() formats moduleSlug, exportAction and exportTarget into settlements/export_ledger.",
+          "foundBy": [
+            "schedules",
+            "templates",
+            "clients",
+            "docs"
+          ]
+        },
+        {
+          "search": "dynamic_routes",
+          "kind": "proof",
+          "confirmed": true,
+          "cadenceDays": null,
+          "file": "app/Libraries/Settlement_lib.php",
+          "line": 24,
+          "text": "return site_url(sprintf(",
+          "explanation": "Builds '%s/%s_%s' from moduleSlug='settlements', exportAction='export' and exportTarget='ledger', giving settlements/export_ledger.",
+          "foundBy": [
+            "dynamic_routes"
+          ]
+        }
+      ],
+      "completed": {
+        "schedules": {
+          "ok": true
+        },
+        "dynamic_routes": {
+          "ok": true
+        },
+        "templates": {
+          "ok": true
+        },
+        "clients": {
+          "ok": true
+        },
+        "docs": {
+          "ok": true
+        },
+        "git_history": {
+          "ok": true
+        }
+      },
+      "notes": [
+        {
+          "search": "schedules",
+          "note": "No scheduled job calls this. The URL is assembled from Config\\Settlements values ('settlements', 'export', 'ledger')."
+        },
+        {
+          "search": "dynamic_routes",
+          "note": "The URL is built with sprintf from Config\\Settlements values, so a literal search for export_ledger does not find the caller."
+        },
+        {
+          "search": "templates",
+          "note": "app/Views/partial/year_end_links.php builds a similar-looking 'ledgerExport' URL, but for customers, not this endpoint."
+        },
+        {
+          "search": "clients",
+          "note": "No client under clients/ calls it. The URL is assembled from config values ('settlements', 'export', 'ledger')."
+        },
+        {
+          "search": "docs",
+          "note": "The URL is assembled from Config\\Settlements values (moduleSlug, exportAction, exportTarget), so a text search for the path finds nothing. No doc or runbook among the listed files mentions the export."
+        },
+        {
+          "search": "git_history",
+          "note": "The URL is assembled from app/Config/Settlements.php (moduleSlug, exportAction 'export', exportTarget 'ledger'). No removal or restore in the history. The commented-out and test text elsewhere does not concern it."
+        }
+      ],
+      "gate": {
+        "converged": false,
+        "blockers": [
+          "1 disputed entry/entries"
+        ]
+      },
+      "file": "app/Controllers/Settlements.php",
+      "start": 57,
+      "end": 69,
+      "docStart": 57,
+      "method": "getExport_ledger"
+    },
+    {
+      "endpoint": "POST settlements/reopen_batch",
+      "board": "21756ed0",
+      "verdict": "retire",
+      "reasons": [
+        "every required search finished with no proof of life"
+      ],
+      "proofs": [],
+      "findings": [],
+      "completed": {
+        "schedules": {
+          "ok": true
+        },
+        "dynamic_routes": {
+          "ok": true
+        },
+        "templates": {
+          "ok": true
+        },
+        "clients": {
+          "ok": true
+        },
+        "docs": {
+          "ok": true
+        },
+        "git_history": {
+          "ok": true
+        }
+      },
+      "notes": [
+        {
+          "search": "schedules",
+          "note": "No scheduled job calls this. The only caller is inside a commented-out block in public/js/settlements_panel.js (lines 58-73, $.post at line 67), and panel.php has no .js-reopen-batch button."
+        },
+        {
+          "search": "dynamic_routes",
+          "note": "The only caller is inside a block comment (public/js/settlements_panel.js:58-73, the $.post at line 67). panel.php has no js-reopen-batch button, and the dynamic '_variance' URL cannot produce reopen_batch."
+        },
+        {
+          "search": "templates",
+          "note": "The only caller is inside a commented-out block (public/js/settlements_panel.js:58-73, the post is on line 67). The panel view also has no .js-reopen-batch button. Nothing found in app/Database."
+        },
+        {
+          "search": "clients",
+          "note": "No client under clients/ calls it. The only caller found is the $.post at public/js/settlements_panel.js line 67, which is inside a commented-out block (lines 58-73). The panel view also has no .js-reopen-batch button."
+        },
+        {
+          "search": "docs",
+          "note": "The only caller found is public/js/settlements_panel.js:67, inside a commented-out block (lines 58-73), and the panel view has no .js-reopen-batch button. The listed docs, runbooks and configs do not mention it."
+        },
+        {
+          "search": "git_history",
+          "note": "The only caller is commented out: the block in public/js/settlements_panel.js (the $.post to /settlements/reopen_batch is at line 67). The panel has no reopen button. No removal or restore in the history."
+        }
+      ],
+      "gate": {
+        "converged": true,
+        "blockers": []
+      },
+      "file": "app/Controllers/Settlements.php",
+      "start": 71,
+      "end": 89,
+      "docStart": 71,
+      "method": "postReopen_batch"
+    },
+    {
+      "endpoint": "GET settlements/archive_preview",
+      "board": "a817035b",
+      "verdict": "retire",
+      "reasons": [
+        "every required search finished with no proof of life"
+      ],
+      "proofs": [],
+      "findings": [],
+      "completed": {
+        "schedules": {
+          "ok": true
+        },
+        "dynamic_routes": {
+          "ok": true
+        },
+        "templates": {
+          "ok": true
+        },
+        "clients": {
+          "ok": true
+        },
+        "docs": {
+          "ok": true
+        },
+        "git_history": {
+          "ok": true
+        }
+      },
+      "notes": [
+        {
+          "search": "schedules",
+          "note": "No scheduled job calls this. The only link is in app/Views/settlements/archive_drawer.php line 10. That view is rendered only by getArchive_preview itself, and I found no other include or link, so the caller is never reached from elsewhere."
+        },
+        {
+          "search": "dynamic_routes",
+          "note": "The only link is in app/Views/settlements/archive_drawer.php:10, a view rendered only by getArchive_preview itself (Settlements.php:101). It is a self-link that nothing else reaches. No other include or dynamic builder for it was found."
+        },
+        {
+          "search": "templates",
+          "note": "The only link is in app/Views/settlements/archive_drawer.php:10. That view is rendered only by getArchive_preview itself (Settlements.php:101), so the link cannot be reached unless the endpoint has already been opened. No other view includes the drawer, and nothing was found in app/Database."
+        },
+        {
+          "search": "clients",
+          "note": "No client under clients/ calls it. The only link is in app/Views/settlements/archive_drawer.php line 10. That view is rendered only by getArchive_preview itself (Settlements.php line 101), so the link is self-referential and I found nothing that leads a user to it."
+        },
+        {
+          "search": "docs",
+          "note": "The only link is app/Views/settlements/archive_drawer.php:10. That view is rendered only by getArchive_preview itself (Settlements.php:101), so the caller is never reached from elsewhere. The listed docs, runbooks and configs do not mention it."
+        },
+        {
+          "search": "git_history",
+          "note": "The only link is in app/Views/settlements/archive_drawer.php:10, a view rendered only by this endpoint itself, so it is never reached from elsewhere. The panel does not include the drawer. No removal or restore in the history."
+        }
+      ],
+      "gate": {
+        "converged": true,
+        "blockers": []
+      },
+      "file": "app/Controllers/Settlements.php",
+      "start": 91,
+      "end": 102,
+      "docStart": 91,
+      "method": "getArchive_preview"
+    }
+  ]
+}

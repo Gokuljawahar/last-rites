@@ -1,0 +1,131 @@
+[
+  {
+    "endpoint": "POST loyalty_sync/record_tap",
+    "logsOnly": "clear",
+    "fullPath": "block",
+    "fullPathHit": "docker/nginx/pos_gateway.conf:9",
+    "lastPart": "block",
+    "lastPartHit": "docker/nginx/pos_gateway.conf:9",
+    "lastRites": "not-proven",
+    "cited": [],
+    "reasons": [
+      "docker/nginx/pos_gateway.conf:9 points to a caller that runs at an unknown interval; 90 days of logs cannot rule it out",
+      "Irys gate is shut: 1 critical signal(s) unresolved"
+    ]
+  },
+  {
+    "endpoint": "GET loyalty_sync/batch_pull",
+    "logsOnly": "clear",
+    "fullPath": "block",
+    "fullPathHit": "tests/Controllers/LoyaltySyncTest.php:23",
+    "lastPart": "block",
+    "lastPartHit": "scripts/nightly_loyalty_sync.sh:8",
+    "lastRites": "keep",
+    "cited": [
+      "docker/cron/ospos-tasks:4",
+      "scripts/nightly_loyalty_sync.sh:16"
+    ],
+    "reasons": [
+      "docker/cron/ospos-tasks:4",
+      "scripts/nightly_loyalty_sync.sh:16"
+    ]
+  },
+  {
+    "endpoint": "POST loyalty_sync/sync_tiers",
+    "logsOnly": "clear",
+    "fullPath": "block",
+    "fullPathHit": "tests/Controllers/LoyaltySyncTest.php:39",
+    "lastPart": "block",
+    "lastPartHit": "tests/Controllers/LoyaltySyncTest.php:39",
+    "lastRites": "retire",
+    "cited": [],
+    "reasons": [
+      "every required search finished with no proof of life"
+    ]
+  },
+  {
+    "endpoint": "GET settlements/index",
+    "logsOnly": "clear",
+    "fullPath": "clear",
+    "fullPathHit": null,
+    "lastPart": "block",
+    "lastPartHit": ".htaccess:17",
+    "lastRites": "keep",
+    "cited": [
+      "app/Views/home/office.php:19",
+      "app/Database/Migrations/20261215000000_add_settlements_module.php:45",
+      "app/Views/partial/header.php:91",
+      "app/Database/Migrations/20261215000000_add_settlements_module.php:20",
+      "app/Views/home/office.php:18"
+    ],
+    "reasons": [
+      "app/Views/home/office.php:19",
+      "app/Database/Migrations/20261215000000_add_settlements_module.php:45",
+      "app/Views/partial/header.php:91",
+      "app/Database/Migrations/20261215000000_add_settlements_module.php:20",
+      "app/Views/home/office.php:18"
+    ]
+  },
+  {
+    "endpoint": "POST settlements/approve_variance",
+    "logsOnly": "clear",
+    "fullPath": "clear",
+    "fullPathHit": null,
+    "lastPart": "clear",
+    "lastPartHit": null,
+    "lastRites": "keep",
+    "cited": [
+      "public/js/settlements_panel.js:28",
+      "app/Views/settlements/panel.php:66"
+    ],
+    "reasons": [
+      "public/js/settlements_panel.js:28",
+      "app/Views/settlements/panel.php:66"
+    ]
+  },
+  {
+    "endpoint": "GET settlements/export_ledger",
+    "logsOnly": "clear",
+    "fullPath": "clear",
+    "fullPathHit": null,
+    "lastPart": "clear",
+    "lastPartHit": null,
+    "lastRites": "keep",
+    "cited": [
+      "app/Views/settlements/panel.php:22",
+      "app/Libraries/Settlement_lib.php:25",
+      "app/Libraries/Settlement_lib.php:24"
+    ],
+    "reasons": [
+      "app/Views/settlements/panel.php:22",
+      "app/Libraries/Settlement_lib.php:25",
+      "app/Libraries/Settlement_lib.php:24"
+    ]
+  },
+  {
+    "endpoint": "POST settlements/reopen_batch",
+    "logsOnly": "clear",
+    "fullPath": "block",
+    "fullPathHit": "public/js/settlements_panel.js:67",
+    "lastPart": "block",
+    "lastPartHit": "public/js/settlements_panel.js:67",
+    "lastRites": "retire",
+    "cited": [],
+    "reasons": [
+      "every required search finished with no proof of life"
+    ]
+  },
+  {
+    "endpoint": "GET settlements/archive_preview",
+    "logsOnly": "clear",
+    "fullPath": "clear",
+    "fullPathHit": null,
+    "lastPart": "block",
+    "lastPartHit": "app/Views/settlements/archive_drawer.php:10",
+    "lastRites": "retire",
+    "cited": [],
+    "reasons": [
+      "every required search finished with no proof of life"
+    ]
+  }
+]

@@ -1,0 +1,890 @@
+{
+  "sha": "7d13727982e57d51258654ec788e643fd2de90cb",
+  "date": "2026-12-24T10:18:28.880Z",
+  "stats": {
+    "ms": 103165,
+    "costUsd": 1.3646321000000001,
+    "agentRuns": 6,
+    "model": "sonnet"
+  },
+  "boards": {
+    "POST loyalty_sync/record_tap": "cf021f26",
+    "GET loyalty_sync/batch_pull": "38351cd7",
+    "POST loyalty_sync/sync_tiers": "b23d4343",
+    "GET settlements/index": "16ac7cdf",
+    "POST settlements/approve_variance": "42615b9c",
+    "GET settlements/export_ledger": "a491e639",
+    "POST settlements/reopen_batch": "21756ed0",
+    "GET settlements/archive_preview": "a817035b"
+  },
+  "hunts": [
+    {
+      "outsidePaths": [],
+      "search": "schedules",
+      "ms": 44169,
+      "costUsd": 0.2101527,
+      "toolCalls": 35,
+      "ok": true,
+      "results": [
+        {
+          "endpoint": "POST loyalty_sync/record_tap",
+          "searched": true,
+          "note": "The schedule files (ops/crontab, ops/worker, docker/cron) contain no job that calls this. The only reference outside the definition and .last-rites history is the nginx alias. No docker-compose file or Dockerfile I searched loads pos_gateway.conf, and access-log entries under the alias path /api/v2/terminal/loyalty-tap may not show the internal URL. Check the log for the alias path before deleting.",
+          "findings": [
+            {
+              "kind": "lead",
+              "file": "docker/nginx/pos_gateway.conf",
+              "line": 9,
+              "quote": "        rewrite ^/api/v2/terminal/loyalty-tap$ /loyalty_sync/record_tap last;",
+              "cadence": "unknown",
+              "explanation": "A gateway rewrites a public terminal API path to this endpoint, which suggests an external payment or loyalty terminal calls it. Missing: the terminal client itself (not in the repo) and proof that this nginx config is deployed."
+            }
+          ]
+        },
+        {
+          "endpoint": "GET loyalty_sync/batch_pull",
+          "searched": true,
+          "note": "The script builds the URL from SYNC_CONTROLLER and SYNC_ACTION, so a literal search for the path misses it. tests/Controllers/LoyaltySyncTest.php only exercises the endpoint. Nothing in the repo installs docker/cron/ospos-tasks; the Dockerfile does not set up cron. The cron file also does not set LOYALTY_SYNC_TOKEN, which the script requires, so it must be supplied on the host or the job fails.",
+          "findings": [
+            {
+              "kind": "lead",
+              "file": "docker/cron/ospos-tasks",
+              "line": 4,
+              "quote": "15 2 * * * root /app/scripts/nightly_loyalty_sync.sh >> /var/log/ospos-loyalty-sync.log 2>&1",
+              "cadence": "daily",
+              "explanation": "A nightly 02:15 schedule runs the script that GETs loyalty_sync/batch_pull. Missing: evidence that this cron.d file is installed on a running host and that the token is provided."
+            },
+            {
+              "kind": "lead",
+              "file": "scripts/nightly_loyalty_sync.sh",
+              "line": 16,
+              "quote": "    \"${OSPOS_BASE_URL}/${SYNC_CONTROLLER}/${SYNC_ACTION}?since=${SINCE_DATE}\" \\",
+              "cadence": "daily",
+              "explanation": "This curl call resolves to GET loyalty_sync/batch_pull (lines 7-8), with base URL defaulting to 127.0.0.1:8080, the port pos_gateway.conf listens on. It depends on the cron file above being installed."
+            }
+          ]
+        },
+        {
+          "endpoint": "POST loyalty_sync/sync_tiers",
+          "searched": true,
+          "note": "No scheduled job, script, worker entry or gateway rewrite calls this. The only reference outside the definition and .last-rites history is tests/Controllers/LoyaltySyncTest.php, which only exercises it. It is protected by the X-Pos-Sync-Token header, so an external client outside this repo cannot be ruled out.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET settlements/index",
+          "searched": true,
+          "note": "No scheduled job calls this. The caller is the UI module menu. The migration grants the module to person_id 1 in the office menu group.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "app/Views/home/office.php",
+              "line": 19,
+              "quote": "            <a href=\"<?= base_url($module->module_id) ?>\"><?= lang(\"Module.$module->module_id\") ?></a>",
+              "cadence": "unknown",
+              "explanation": "The office menu links each granted module by its id. For module 'settlements' this is GET settlements, which routes to the default getIndex."
+            },
+            {
+              "kind": "proof",
+              "file": "app/Database/Migrations/20261215000000_add_settlements_module.php",
+              "line": 45,
+              "quote": "                'menu_group'    => 'office',",
+              "cadence": "unknown",
+              "explanation": "The migration registers the settlements module and grants it in the office menu, so the menu link above is shown."
+            }
+          ]
+        },
+        {
+          "endpoint": "POST settlements/approve_variance",
+          "searched": true,
+          "note": "No scheduled job calls this. The URL is assembled in JavaScript, so a literal search misses it.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "public/js/settlements_panel.js",
+              "line": 28,
+              "quote": "            var endpoint = baseUrl + '/' + moduleName + '/' + workflow + '_variance';",
+              "cadence": "unknown",
+              "explanation": "The click handler POSTs to this URL. moduleName is 'settlements' and workflow is 'approve'. The script is loaded by panel.php, which getIndex renders."
+            },
+            {
+              "kind": "proof",
+              "file": "app/Views/settlements/panel.php",
+              "line": 66,
+              "quote": "                                data-workflow=\"approve\">",
+              "cadence": "unknown",
+              "explanation": "The Approve button on each batch row supplies the workflow value used to build the URL."
+            }
+          ]
+        },
+        {
+          "endpoint": "GET settlements/export_ledger",
+          "searched": true,
+          "note": "No scheduled job calls this. The URL is assembled from Config\\Settlements values ('settlements', 'export', 'ledger').",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "app/Views/settlements/panel.php",
+              "line": 22,
+              "quote": "            <a href=\"<?= esc($export_url) ?>\" class=\"btn btn-default btn-sm\">",
+              "cadence": "unknown",
+              "explanation": "The 'Export Ledger CSV' button on the settlements panel links to export_url, which getIndex sets from Settlement_lib::getExportUrl()."
+            },
+            {
+              "kind": "proof",
+              "file": "app/Libraries/Settlement_lib.php",
+              "line": 25,
+              "quote": "            '%s/%s_%s',",
+              "cadence": "unknown",
+              "explanation": "getExportUrl() formats moduleSlug, exportAction and exportTarget into settlements/export_ledger."
+            }
+          ]
+        },
+        {
+          "endpoint": "POST settlements/reopen_batch",
+          "searched": true,
+          "note": "No scheduled job calls this. The only caller is inside a commented-out block in public/js/settlements_panel.js (lines 58-73, $.post at line 67), and panel.php has no .js-reopen-batch button.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET settlements/archive_preview",
+          "searched": true,
+          "note": "No scheduled job calls this. The only link is in app/Views/settlements/archive_drawer.php line 10. That view is rendered only by getArchive_preview itself, and I found no other include or link, so the caller is never reached from elsewhere.",
+          "findings": []
+        }
+      ],
+      "ids": [
+        "POST loyalty_sync/record_tap",
+        "GET loyalty_sync/batch_pull",
+        "POST loyalty_sync/sync_tiers",
+        "GET settlements/index",
+        "POST settlements/approve_variance",
+        "GET settlements/export_ledger",
+        "POST settlements/reopen_batch",
+        "GET settlements/archive_preview"
+      ],
+      "attempts": 1
+    },
+    {
+      "outsidePaths": [],
+      "search": "dynamic_routes",
+      "ms": 54636,
+      "costUsd": 0.22273259999999998,
+      "toolCalls": 29,
+      "ok": true,
+      "results": [
+        {
+          "endpoint": "POST loyalty_sync/record_tap",
+          "searched": true,
+          "note": "No caller of the public URL /api/v2/terminal/loyalty-tap is in the searched code. As written, the global isLoggedIn and csrf filters (app/Config/Filters.php:80-81) exempt only login and migrate, so a token-only POST would be stopped before the controller. Check the deployed filter config and gateway logs, including under the public path, before deleting.",
+          "findings": [
+            {
+              "kind": "lead",
+              "file": "docker/nginx/pos_gateway.conf",
+              "line": 9,
+              "quote": "rewrite ^/api/v2/terminal/loyalty-tap$ /loyalty_sync/record_tap last;",
+              "cadence": "unknown",
+              "explanation": "A gateway rewrite maps an external terminal URL onto this endpoint, so terminals may call it without 'loyalty_sync/record_tap' appearing in their requests. Missing: the terminal client, evidence that this nginx config is deployed (nothing found referencing it), and a way past the login and CSRF filters."
+            }
+          ]
+        },
+        {
+          "endpoint": "GET loyalty_sync/batch_pull",
+          "searched": true,
+          "note": "A nightly job builds this URL from SYNC_CONTROLLER and SYNC_ACTION. As written, the global isLoggedIn filter (app/Config/Filters.php:80) would redirect this token-only, session-less request to login; curl -f does not fail on a redirect, so the job could be silently writing empty files. No install step for docker/cron/ospos-tasks was found. The test in tests/Controllers/LoyaltySyncTest.php only exercises the endpoint.",
+          "findings": [
+            {
+              "kind": "lead",
+              "file": "docker/cron/ospos-tasks",
+              "line": 4,
+              "quote": "15 2 * * * root /app/scripts/nightly_loyalty_sync.sh >> /var/log/ospos-loyalty-sync.log 2>&1",
+              "cadence": "daily",
+              "explanation": "Scheduled at 02:15 daily; the script curls loyalty_sync/batch_pull. Missing: proof the cron file is installed and that the request gets past the login filter."
+            },
+            {
+              "kind": "lead",
+              "file": "scripts/nightly_loyalty_sync.sh",
+              "line": 16,
+              "quote": "\"${OSPOS_BASE_URL}/${SYNC_CONTROLLER}/${SYNC_ACTION}?since=${SINCE_DATE}\" \\",
+              "cadence": "daily",
+              "explanation": "SYNC_CONTROLLER=loyalty_sync and SYNC_ACTION=batch_pull (lines 7-8), so this is a GET to loyalty_sync/batch_pull."
+            }
+          ]
+        },
+        {
+          "endpoint": "POST loyalty_sync/sync_tiers",
+          "searched": true,
+          "note": "Only tests/Controllers/LoyaltySyncTest.php:39 calls it, which only exercises it. No dynamic builder yielding sync_tiers was found in app, public/js, tests, scripts, docker or ops. It takes a sync token, so an external client outside the repo cannot be ruled out.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET settlements/index",
+          "searched": true,
+          "note": "The menu link is built from module_id, and the migration adds module 'settlements' with a grant to person_id 1 in the office menu group. The default method is index. This assumes the migration has been applied.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "app/Views/partial/header.php",
+              "line": 91,
+              "quote": "<a href=\"<?= base_url($module->module_id) ?>\" title=\"<?= lang(\"Module.$module->module_id\") ?>\" class=\"menu-icon\">",
+              "cadence": "unknown",
+              "explanation": "The navigation bar renders a link for each allowed module; for module_id 'settlements' this is GET /settlements, which runs getIndex."
+            },
+            {
+              "kind": "proof",
+              "file": "app/Database/Migrations/20261215000000_add_settlements_module.php",
+              "line": 20,
+              "quote": "'module_id'     => 'settlements',",
+              "cadence": "unknown",
+              "explanation": "Registers the module that the dynamic menu links are generated from."
+            }
+          ]
+        },
+        {
+          "endpoint": "POST settlements/approve_variance",
+          "searched": true,
+          "note": "The URL is assembled in JavaScript. The only data-workflow value found is 'approve'. The panel is rendered by getIndex, which the menu links to.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "public/js/settlements_panel.js",
+              "line": 28,
+              "quote": "var endpoint = baseUrl + '/' + moduleName + '/' + workflow + '_variance';",
+              "cadence": "unknown",
+              "explanation": "moduleName is 'settlements' (data-module) and workflow is 'approve', giving an AJAX POST to settlements/approve_variance. The script is loaded by panel.php:76."
+            },
+            {
+              "kind": "proof",
+              "file": "app/Views/settlements/panel.php",
+              "line": 66,
+              "quote": "data-workflow=\"approve\">",
+              "cadence": "unknown",
+              "explanation": "The Approve button on each batch row supplies the workflow value that triggers the POST."
+            }
+          ]
+        },
+        {
+          "endpoint": "GET settlements/export_ledger",
+          "searched": true,
+          "note": "The URL is built with sprintf from Config\\Settlements values, so a literal search for export_ledger does not find the caller.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "app/Views/settlements/panel.php",
+              "line": 22,
+              "quote": "<a href=\"<?= esc($export_url) ?>\" class=\"btn btn-default btn-sm\">",
+              "cadence": "unknown",
+              "explanation": "The 'Export Ledger CSV' button on the live panel. export_url comes from Settlement_lib::getExportUrl(), passed in by getIndex."
+            },
+            {
+              "kind": "proof",
+              "file": "app/Libraries/Settlement_lib.php",
+              "line": 24,
+              "quote": "return site_url(sprintf(",
+              "cadence": "unknown",
+              "explanation": "Builds '%s/%s_%s' from moduleSlug='settlements', exportAction='export' and exportTarget='ledger', giving settlements/export_ledger."
+            }
+          ]
+        },
+        {
+          "endpoint": "POST settlements/reopen_batch",
+          "searched": true,
+          "note": "The only caller is inside a block comment (public/js/settlements_panel.js:58-73, the $.post at line 67). panel.php has no js-reopen-batch button, and the dynamic '_variance' URL cannot produce reopen_batch.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET settlements/archive_preview",
+          "searched": true,
+          "note": "The only link is in app/Views/settlements/archive_drawer.php:10, a view rendered only by getArchive_preview itself (Settlements.php:101). It is a self-link that nothing else reaches. No other include or dynamic builder for it was found.",
+          "findings": []
+        }
+      ],
+      "ids": [
+        "POST loyalty_sync/record_tap",
+        "GET loyalty_sync/batch_pull",
+        "POST loyalty_sync/sync_tiers",
+        "GET settlements/index",
+        "POST settlements/approve_variance",
+        "GET settlements/export_ledger",
+        "POST settlements/reopen_batch",
+        "GET settlements/archive_preview"
+      ],
+      "attempts": 1
+    },
+    {
+      "outsidePaths": [],
+      "search": "templates",
+      "ms": 39868,
+      "costUsd": 0.1817527,
+      "toolCalls": 22,
+      "ok": true,
+      "results": [
+        {
+          "endpoint": "POST loyalty_sync/record_tap",
+          "searched": true,
+          "note": "No caller found in app/Views or app/Database. The only reference outside the controller is an nginx rewrite, found outside the template paths.",
+          "findings": [
+            {
+              "kind": "lead",
+              "file": "docker/nginx/pos_gateway.conf",
+              "line": 9,
+              "quote": "        rewrite ^/api/v2/terminal/loyalty-tap$ /loyalty_sync/record_tap last;",
+              "cadence": "unknown",
+              "explanation": "The gateway publishes /api/v2/terminal/loyalty-tap and rewrites it to this endpoint, which suggests external terminals call it. Missing: the terminal client is not in the repo, and I found nothing showing this nginx config is deployed. Access logs may record the alias path instead of this one, so check them for /api/v2/terminal/loyalty-tap."
+            }
+          ]
+        },
+        {
+          "endpoint": "GET loyalty_sync/batch_pull",
+          "searched": true,
+          "note": "No template or database content references it. The evidence is in cron and a script. I found no file that shows how docker/cron/ospos-tasks gets installed. tests/Controllers/LoyaltySyncTest.php only exercises the endpoint.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "docker/cron/ospos-tasks",
+              "line": 4,
+              "quote": "15 2 * * * root /app/scripts/nightly_loyalty_sync.sh >> /var/log/ospos-loyalty-sync.log 2>&1",
+              "cadence": "daily",
+              "explanation": "Scheduled at 02:15 every day. It runs scripts/nightly_loyalty_sync.sh, which curls loyalty_sync/batch_pull. Installation of this cron file on the server was not verified."
+            },
+            {
+              "kind": "proof",
+              "file": "scripts/nightly_loyalty_sync.sh",
+              "line": 16,
+              "quote": "    \"${OSPOS_BASE_URL}/${SYNC_CONTROLLER}/${SYNC_ACTION}?since=${SINCE_DATE}\" \\",
+              "cadence": "daily",
+              "explanation": "SYNC_CONTROLLER=loyalty_sync and SYNC_ACTION=batch_pull (lines 7-8), so this GET reaches getBatch_pull with the sync token header."
+            }
+          ]
+        },
+        {
+          "endpoint": "POST loyalty_sync/sync_tiers",
+          "searched": true,
+          "note": "No caller found in app/Views, app/Database or the rest of the repo search (vendor and node_modules excluded). The only use is tests/Controllers/LoyaltySyncTest.php:39, which just exercises it. It is token-protected and may be meant for an external system, but nothing in the repo shows one.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET settlements/index",
+          "searched": true,
+          "note": "The module is added by a migration dated 20261215, only days old, so a short access log window may miss its use.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "app/Views/partial/header.php",
+              "line": 91,
+              "quote": "                                <a href=\"<?= base_url($module->module_id) ?>\" title=\"<?= lang(\"Module.$module->module_id\") ?>\" class=\"menu-icon\">",
+              "cadence": "unknown",
+              "explanation": "The menu links to each allowed module by its id. The settlements migration adds module 'settlements' and grants it to person 1, so the link opens /settlements, which is getIndex."
+            },
+            {
+              "kind": "proof",
+              "file": "app/Database/Migrations/20261215000000_add_settlements_module.php",
+              "line": 20,
+              "quote": "                'module_id'     => 'settlements',",
+              "cadence": "unknown",
+              "explanation": "Database content that creates the menu entry resolving to settlements/index. The grant at lines 42-46 puts it in the office menu."
+            }
+          ]
+        },
+        {
+          "endpoint": "POST settlements/approve_variance",
+          "searched": true,
+          "note": "The URL is assembled in JavaScript, so a literal search for approve_variance finds no caller.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "public/js/settlements_panel.js",
+              "line": 28,
+              "quote": "            var endpoint = baseUrl + '/' + moduleName + '/' + workflow + '_variance';",
+              "cadence": "unknown",
+              "explanation": "moduleName is 'settlements' and workflow is 'approve', giving a POST (lines 40-42) to settlements/approve_variance. The script is loaded by the settlements panel, reached from the module menu."
+            },
+            {
+              "kind": "proof",
+              "file": "app/Views/settlements/panel.php",
+              "line": 66,
+              "quote": "                                data-workflow=\"approve\">",
+              "cadence": "unknown",
+              "explanation": "The Approve button on each open batch row supplies the 'approve' part of the URL."
+            }
+          ]
+        },
+        {
+          "endpoint": "GET settlements/export_ledger",
+          "searched": true,
+          "note": "app/Views/partial/year_end_links.php builds a similar-looking 'ledgerExport' URL, but for customers, not this endpoint.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "app/Views/settlements/panel.php",
+              "line": 22,
+              "quote": "            <a href=\"<?= esc($export_url) ?>\" class=\"btn btn-default btn-sm\">",
+              "cadence": "unknown",
+              "explanation": "The 'Export Ledger CSV' button on the settlements panel. getIndex sets export_url from Settlement_lib::getExportUrl()."
+            },
+            {
+              "kind": "proof",
+              "file": "app/Libraries/Settlement_lib.php",
+              "line": 25,
+              "quote": "            '%s/%s_%s',",
+              "cadence": "unknown",
+              "explanation": "Builds the URL from Config\\Settlements values 'settlements', 'export' and 'ledger', giving settlements/export_ledger."
+            }
+          ]
+        },
+        {
+          "endpoint": "POST settlements/reopen_batch",
+          "searched": true,
+          "note": "The only caller is inside a commented-out block (public/js/settlements_panel.js:58-73, the post is on line 67). The panel view also has no .js-reopen-batch button. Nothing found in app/Database.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET settlements/archive_preview",
+          "searched": true,
+          "note": "The only link is in app/Views/settlements/archive_drawer.php:10. That view is rendered only by getArchive_preview itself (Settlements.php:101), so the link cannot be reached unless the endpoint has already been opened. No other view includes the drawer, and nothing was found in app/Database.",
+          "findings": []
+        }
+      ],
+      "ids": [
+        "POST loyalty_sync/record_tap",
+        "GET loyalty_sync/batch_pull",
+        "POST loyalty_sync/sync_tiers",
+        "GET settlements/index",
+        "POST settlements/approve_variance",
+        "GET settlements/export_ledger",
+        "POST settlements/reopen_batch",
+        "GET settlements/archive_preview"
+      ],
+      "attempts": 1
+    },
+    {
+      "outsidePaths": [],
+      "search": "clients",
+      "ms": 46638,
+      "costUsd": 0.18994709999999998,
+      "toolCalls": 27,
+      "ok": true,
+      "results": [
+        {
+          "endpoint": "POST loyalty_sync/record_tap",
+          "searched": true,
+          "note": "Neither client under clients/ calls it. The Android app calls items/countUpload and items/suggest, which are outside this list but matter if anyone plans to delete them: the app is used for the June stock count. The till bridge calls cashups/importTill and is documented as decommissioned. The only reference to record_tap is the gateway rewrite, found outside clients/.",
+          "findings": [
+            {
+              "kind": "lead",
+              "file": "docker/nginx/pos_gateway.conf",
+              "line": 9,
+              "quote": "        rewrite ^/api/v2/terminal/loyalty-tap$ /loyalty_sync/record_tap last;",
+              "cadence": "unknown",
+              "explanation": "The gateway publishes /api/v2/terminal/loyalty-tap and rewrites it to this endpoint, apparently for payment or loyalty terminals. A search of the access log for 'loyalty_sync/record_tap' could miss this traffic if the log records the public path. Missing: the terminal client is not in the repo, and nothing I searched shows this nginx config being deployed. Check the logs for the public path."
+            }
+          ]
+        },
+        {
+          "endpoint": "GET loyalty_sync/batch_pull",
+          "searched": true,
+          "note": "No client under clients/ calls it. The caller is a cron job that builds the URL from SYNC_CONTROLLER and SYNC_ACTION, so a literal search for the path misses it. The Dockerfile does not install docker/cron/ospos-tasks, so confirm it is installed on the server. LoyaltySyncTest only exercises the endpoint.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "docker/cron/ospos-tasks",
+              "line": 4,
+              "quote": "15 2 * * * root /app/scripts/nightly_loyalty_sync.sh >> /var/log/ospos-loyalty-sync.log 2>&1",
+              "cadence": "daily",
+              "explanation": "Runs nightly_loyalty_sync.sh at 02:15 every day, and that script curls this endpoint."
+            },
+            {
+              "kind": "proof",
+              "file": "scripts/nightly_loyalty_sync.sh",
+              "line": 16,
+              "quote": "    \"${OSPOS_BASE_URL}/${SYNC_CONTROLLER}/${SYNC_ACTION}?since=${SINCE_DATE}\" \\",
+              "cadence": "daily",
+              "explanation": "Resolves to GET loyalty_sync/batch_pull?since=<yesterday> with the sync token header (variables set on lines 7-8)."
+            }
+          ]
+        },
+        {
+          "endpoint": "POST loyalty_sync/sync_tiers",
+          "searched": true,
+          "note": "No caller found in clients/ or elsewhere in the searches. The only other use is tests/Controllers/LoyaltySyncTest.php, which just exercises it. It is token-authenticated, so an external system outside this repo could still call it; the repo cannot rule that out.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET settlements/index",
+          "searched": true,
+          "note": "No client under clients/ calls it. It is reached through the module menu, found outside clients/. The settlements code is recent (migration dated 2026-12-15, git history shows it added 2026-08-18), so a lack of traffic may not mean it is unwanted.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "app/Views/home/office.php",
+              "line": 19,
+              "quote": "            <a href=\"<?= base_url($module->module_id) ?>\"><?= lang(\"Module.$module->module_id\") ?></a>",
+              "cadence": "unknown",
+              "explanation": "The office menu links each granted module by its id. The settlements migration registers module 'settlements' and grants it to person 1 in the 'office' menu group, so the link opens settlements, which is getIndex."
+            },
+            {
+              "kind": "proof",
+              "file": "app/Database/Migrations/20261215000000_add_settlements_module.php",
+              "line": 45,
+              "quote": "                'menu_group'    => 'office',",
+              "cadence": "unknown",
+              "explanation": "The grant that puts the settlements module in the office menu."
+            }
+          ]
+        },
+        {
+          "endpoint": "POST settlements/approve_variance",
+          "searched": true,
+          "note": "No client under clients/ calls it. The URL is assembled in JavaScript, so a literal search for 'approve_variance' finds only the controller.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "public/js/settlements_panel.js",
+              "line": 28,
+              "quote": "            var endpoint = baseUrl + '/' + moduleName + '/' + workflow + '_variance';",
+              "cadence": "unknown",
+              "explanation": "Builds settlements/approve_variance (module 'settlements', workflow 'approve') and POSTs it when the button is clicked. The script is loaded by the panel that getIndex renders."
+            },
+            {
+              "kind": "proof",
+              "file": "app/Views/settlements/panel.php",
+              "line": 66,
+              "quote": "                                data-workflow=\"approve\">",
+              "cadence": "unknown",
+              "explanation": "The Approve button on each batch row supplies the 'approve' part of the URL."
+            }
+          ]
+        },
+        {
+          "endpoint": "GET settlements/export_ledger",
+          "searched": true,
+          "note": "No client under clients/ calls it. The URL is assembled from config values ('settlements', 'export', 'ledger').",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "app/Views/settlements/panel.php",
+              "line": 22,
+              "quote": "            <a href=\"<?= esc($export_url) ?>\" class=\"btn btn-default btn-sm\">",
+              "cadence": "unknown",
+              "explanation": "The 'Export Ledger CSV' button on the settlements panel. getIndex sets export_url from Settlement_lib::getExportUrl()."
+            },
+            {
+              "kind": "proof",
+              "file": "app/Libraries/Settlement_lib.php",
+              "line": 25,
+              "quote": "            '%s/%s_%s',",
+              "cadence": "unknown",
+              "explanation": "Combines moduleSlug, exportAction and exportTarget (app/Config/Settlements.php lines 9-11) into settlements/export_ledger."
+            }
+          ]
+        },
+        {
+          "endpoint": "POST settlements/reopen_batch",
+          "searched": true,
+          "note": "No client under clients/ calls it. The only caller found is the $.post at public/js/settlements_panel.js line 67, which is inside a commented-out block (lines 58-73). The panel view also has no .js-reopen-batch button.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET settlements/archive_preview",
+          "searched": true,
+          "note": "No client under clients/ calls it. The only link is in app/Views/settlements/archive_drawer.php line 10. That view is rendered only by getArchive_preview itself (Settlements.php line 101), so the link is self-referential and I found nothing that leads a user to it.",
+          "findings": []
+        }
+      ],
+      "ids": [
+        "POST loyalty_sync/record_tap",
+        "GET loyalty_sync/batch_pull",
+        "POST loyalty_sync/sync_tiers",
+        "GET settlements/index",
+        "POST settlements/approve_variance",
+        "GET settlements/export_ledger",
+        "POST settlements/reopen_batch",
+        "GET settlements/archive_preview"
+      ],
+      "attempts": 1
+    },
+    {
+      "outsidePaths": [],
+      "search": "docs",
+      "ms": 43499,
+      "costUsd": 0.27691780000000005,
+      "toolCalls": 37,
+      "ok": true,
+      "results": [
+        {
+          "endpoint": "POST loyalty_sync/record_tap",
+          "searched": true,
+          "note": "Read all 20 listed files and searched the repo. No runbook or doc mentions it. No in-repo client calls the /api/v2/terminal/loyalty-tap alias. LoyaltySyncTest does not exercise record_tap in the lines that matched the search.",
+          "findings": [
+            {
+              "kind": "lead",
+              "file": "docker/nginx/pos_gateway.conf",
+              "line": 9,
+              "quote": "        rewrite ^/api/v2/terminal/loyalty-tap$ /loyalty_sync/record_tap last;",
+              "cadence": "unknown",
+              "explanation": "A gateway on port 8080 maps the terminal-facing URL /api/v2/terminal/loyalty-tap to this endpoint, which suggests external POS terminals post to it. Missing: the terminal client is not in the repo, and no compose file or Dockerfile I searched mounts this config, so I could not confirm it is deployed. An access log that records the alias URL would not show loyalty_sync/record_tap, so check the log for the alias too."
+            }
+          ]
+        },
+        {
+          "endpoint": "GET loyalty_sync/batch_pull",
+          "searched": true,
+          "note": "Traced cron line to script to URL. Caveats: nothing in the repo shows docker/cron/ospos-tasks being installed. The cron file does not set LOYALTY_SYNC_TOKEN, and the script exits before curl if it is unset, so it must come from the host environment. If the job really runs, the access log should show it; check why it does not (job not installed or failing, or log from another server or port). tests/Controllers/LoyaltySyncTest.php also calls it, which is test only.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "docker/cron/ospos-tasks",
+              "line": 4,
+              "quote": "15 2 * * * root /app/scripts/nightly_loyalty_sync.sh >> /var/log/ospos-loyalty-sync.log 2>&1",
+              "cadence": "daily",
+              "explanation": "Schedules the script at 02:15 every day. The script builds ${OSPOS_BASE_URL}/loyalty_sync/batch_pull?since=yesterday, default base http://127.0.0.1:8080, and curls it with the sync token."
+            },
+            {
+              "kind": "proof",
+              "file": "scripts/nightly_loyalty_sync.sh",
+              "line": 16,
+              "quote": "    \"${OSPOS_BASE_URL}/${SYNC_CONTROLLER}/${SYNC_ACTION}?since=${SINCE_DATE}\" \\",
+              "cadence": "daily",
+              "explanation": "The actual GET request. SYNC_CONTROLLER=loyalty_sync and SYNC_ACTION=batch_pull (lines 7-8), so a plain text search for the path misses it."
+            }
+          ]
+        },
+        {
+          "endpoint": "POST loyalty_sync/sync_tiers",
+          "searched": true,
+          "note": "Read all 20 listed files and searched the repo. No doc, runbook, config, cron entry or script calls it. The only caller found is tests/Controllers/LoyaltySyncTest.php:39, which only exercises it. It is a token-authenticated machine API, so an external caller outside the repo cannot be ruled out.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET settlements/index",
+          "searched": true,
+          "note": "No doc or runbook among the listed files mentions settlements. Found by tracing the module menu. The migration grants the module to person_id 1 only, unless others are granted by hand.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "app/Views/partial/header.php",
+              "line": 91,
+              "quote": "                                <a href=\"<?= base_url($module->module_id) ?>\" title=\"<?= lang(\"Module.$module->module_id\") ?>\" class=\"menu-icon\">",
+              "cadence": "unknown",
+              "explanation": "The menu links each granted module by its id. For module 'settlements' the link is /settlements, which runs getIndex."
+            },
+            {
+              "kind": "proof",
+              "file": "app/Database/Migrations/20261215000000_add_settlements_module.php",
+              "line": 45,
+              "quote": "",
+              "cadence": "unknown",
+              "explanation": "placeholder"
+            }
+          ]
+        },
+        {
+          "endpoint": "POST settlements/approve_variance",
+          "searched": true,
+          "note": "The URL is assembled in JavaScript, so a text search for the path finds nothing. No doc mentions it.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "public/js/settlements_panel.js",
+              "line": 28,
+              "quote": "            var endpoint = baseUrl + '/' + moduleName + '/' + workflow + '_variance';",
+              "cadence": "unknown",
+              "explanation": "Clicking a .js-settlement-action button posts to this URL. The panel view (served by settlements/index, which is in the menu) loads this script and sets data-module=settlements."
+            },
+            {
+              "kind": "proof",
+              "file": "app/Views/settlements/panel.php",
+              "line": 66,
+              "quote": "                                data-workflow=\"approve\">",
+              "cadence": "unknown",
+              "explanation": "The Approve button supplies workflow=approve, giving settlements/approve_variance."
+            }
+          ]
+        },
+        {
+          "endpoint": "GET settlements/export_ledger",
+          "searched": true,
+          "note": "The URL is assembled from Config\\Settlements values (moduleSlug, exportAction, exportTarget), so a text search for the path finds nothing. No doc or runbook among the listed files mentions the export.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "app/Views/settlements/panel.php",
+              "line": 22,
+              "quote": "            <a href=\"<?= esc($export_url) ?>\" class=\"btn btn-default btn-sm\">",
+              "cadence": "unknown",
+              "explanation": "The 'Export Ledger CSV' button on the settlements panel. $export_url comes from Settlement_lib::getExportUrl(), which builds settlements/export_ledger."
+            },
+            {
+              "kind": "proof",
+              "file": "app/Libraries/Settlement_lib.php",
+              "line": 25,
+              "quote": "            '%s/%s_%s',",
+              "cadence": "unknown",
+              "explanation": "Format string that joins settlements, export and ledger (app/Config/Settlements.php lines 9-11) into the export URL."
+            }
+          ]
+        },
+        {
+          "endpoint": "POST settlements/reopen_batch",
+          "searched": true,
+          "note": "The only caller found is public/js/settlements_panel.js:67, inside a commented-out block (lines 58-73), and the panel view has no .js-reopen-batch button. The listed docs, runbooks and configs do not mention it.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET settlements/archive_preview",
+          "searched": true,
+          "note": "The only link is app/Views/settlements/archive_drawer.php:10. That view is rendered only by getArchive_preview itself (Settlements.php:101), so the caller is never reached from elsewhere. The listed docs, runbooks and configs do not mention it.",
+          "findings": []
+        }
+      ],
+      "ids": [
+        "POST loyalty_sync/record_tap",
+        "GET loyalty_sync/batch_pull",
+        "POST loyalty_sync/sync_tiers",
+        "GET settlements/index",
+        "POST settlements/approve_variance",
+        "GET settlements/export_ledger",
+        "POST settlements/reopen_batch",
+        "GET settlements/archive_preview"
+      ],
+      "attempts": 1
+    },
+    {
+      "outsidePaths": [],
+      "search": "git_history",
+      "ms": 55941,
+      "costUsd": 0.2831292,
+      "toolCalls": 19,
+      "ok": true,
+      "results": [
+        {
+          "endpoint": "POST loyalty_sync/record_tap",
+          "searched": true,
+          "note": "The git history shows no removal or restore; the endpoint and the gateway rewrite were added together on 2026-08-18. No compose file or Dockerfile that I saw loads pos_gateway.conf. No test or in-repo client calls the endpoint.",
+          "findings": [
+            {
+              "kind": "lead",
+              "file": "docker/nginx/pos_gateway.conf",
+              "line": 9,
+              "quote": "rewrite ^/api/v2/terminal/loyalty-tap$ /loyalty_sync/record_tap last;",
+              "cadence": "unknown",
+              "explanation": "A gateway maps a terminal-facing URL to this endpoint, which suggests an external POS terminal calls it. In an access log the request may appear under /api/v2/terminal/loyalty-tap, so check that path too. Missing: the terminal client, and proof that this nginx config is deployed. The global isLoggedIn and csrf filters (app/Config/Filters.php) do not exempt this route, so a token-only POST looks like it would be rejected unless something outside the repo handles that."
+            }
+          ]
+        },
+        {
+          "endpoint": "GET loyalty_sync/batch_pull",
+          "searched": true,
+          "note": "The git history shows no removal or restore. tests/Controllers/LoyaltySyncTest.php only exercises it.",
+          "findings": [
+            {
+              "kind": "lead",
+              "file": "docker/cron/ospos-tasks",
+              "line": 4,
+              "quote": "15 2 * * * root /app/scripts/nightly_loyalty_sync.sh >> /var/log/ospos-loyalty-sync.log 2>&1",
+              "cadence": "daily",
+              "explanation": "A nightly cron entry runs the script that requests this endpoint. Missing: nothing in the repo installs this cron file (the Dockerfile does not). The global isLoggedIn filter would also redirect the token-only curl to login, and curl -f without -L would not report that as a failure. Check the host's crontab and the output files. No traffic for a daily job suggests it may not be running."
+            },
+            {
+              "kind": "lead",
+              "file": "scripts/nightly_loyalty_sync.sh",
+              "line": 16,
+              "quote": "\"${OSPOS_BASE_URL}/${SYNC_CONTROLLER}/${SYNC_ACTION}?since=${SINCE_DATE}\" \\",
+              "cadence": "daily",
+              "explanation": "The script builds loyalty_sync/batch_pull from SYNC_CONTROLLER and SYNC_ACTION and sends the sync token. It is complete as a caller, but whether it is actually scheduled on a server is unverified."
+            }
+          ]
+        },
+        {
+          "endpoint": "POST loyalty_sync/sync_tiers",
+          "searched": true,
+          "note": "The only caller found is tests/Controllers/LoyaltySyncTest.php:39, which just exercises it. The git history shows no removal, restore or named user. The global login and csrf filters also apply to it outside testing. An external system calling it cannot be ruled out from the repo.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET settlements/index",
+          "searched": true,
+          "note": "Added on 2026-08-18 with no removal or restore in the history. The module is granted only to person_id 1 by the migration.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "app/Views/home/office.php",
+              "line": 18,
+              "quote": "<a href=\"<?= base_url($module->module_id) ?>\"><img src=\"<?= base_url(\"images/menubar/$module->module_id.svg\") ?>\" style=\"border-width: 0; height: 64px; max-width: 64px;\" alt=\"Menubar Image\"></a>",
+              "cadence": "unknown",
+              "explanation": "The office page links every granted module by its id. The migration registers module 'settlements' with an office grant, so the link goes to /settlements, whose default method is getIndex."
+            },
+            {
+              "kind": "proof",
+              "file": "app/Database/Migrations/20261215000000_add_settlements_module.php",
+              "line": 20,
+              "quote": "'module_id'     => 'settlements',",
+              "cadence": "unknown",
+              "explanation": "Registers the module that produces the menu link to settlements. The same migration grants it to person 1 under the office menu group."
+            }
+          ]
+        },
+        {
+          "endpoint": "POST settlements/approve_variance",
+          "searched": true,
+          "note": "The path is built from parts, so a plain search for approve_variance does not find the caller. No removal or restore in the history.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "public/js/settlements_panel.js",
+              "line": 28,
+              "quote": "var endpoint = baseUrl + '/' + moduleName + '/' + workflow + '_variance';",
+              "cadence": "unknown",
+              "explanation": "The Approve button on the settlements panel (served by getIndex, which loads this script) has workflow 'approve'. The script POSTs to settlements/approve_variance with the CSRF token."
+            },
+            {
+              "kind": "proof",
+              "file": "app/Views/settlements/panel.php",
+              "line": 66,
+              "quote": "data-workflow=\"approve\">",
+              "cadence": "unknown",
+              "explanation": "Supplies the 'approve' part of the URL on each open batch row."
+            }
+          ]
+        },
+        {
+          "endpoint": "GET settlements/export_ledger",
+          "searched": true,
+          "note": "The URL is assembled from app/Config/Settlements.php (moduleSlug, exportAction 'export', exportTarget 'ledger'). No removal or restore in the history. The commented-out and test text elsewhere does not concern it.",
+          "findings": [
+            {
+              "kind": "proof",
+              "file": "app/Views/settlements/panel.php",
+              "line": 22,
+              "quote": "<a href=\"<?= esc($export_url) ?>\" class=\"btn btn-default btn-sm\">",
+              "cadence": "unknown",
+              "explanation": "The 'Export Ledger CSV' button on the panel uses export_url from Settlement_lib::getExportUrl(), which resolves to settlements/export_ledger."
+            }
+          ]
+        },
+        {
+          "endpoint": "POST settlements/reopen_batch",
+          "searched": true,
+          "note": "The only caller is commented out: the block in public/js/settlements_panel.js (the $.post to /settlements/reopen_batch is at line 67). The panel has no reopen button. No removal or restore in the history.",
+          "findings": []
+        },
+        {
+          "endpoint": "GET settlements/archive_preview",
+          "searched": true,
+          "note": "The only link is in app/Views/settlements/archive_drawer.php:10, a view rendered only by this endpoint itself, so it is never reached from elsewhere. The panel does not include the drawer. No removal or restore in the history.",
+          "findings": []
+        }
+      ],
+      "ids": [
+        "POST loyalty_sync/record_tap",
+        "GET loyalty_sync/batch_pull",
+        "POST loyalty_sync/sync_tiers",
+        "GET settlements/index",
+        "POST settlements/approve_variance",
+        "GET settlements/export_ledger",
+        "POST settlements/reopen_batch",
+        "GET settlements/archive_preview"
+      ],
+      "attempts": 1
+    }
+  ]
+}
