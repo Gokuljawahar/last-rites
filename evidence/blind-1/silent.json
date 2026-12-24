@@ -1,0 +1,10 @@
+[
+  "POST loyalty_sync/record_tap",
+  "GET loyalty_sync/batch_pull",
+  "POST loyalty_sync/sync_tiers",
+  "GET settlements/index",
+  "POST settlements/approve_variance",
+  "GET settlements/export_ledger",
+  "POST settlements/reopen_batch",
+  "GET settlements/archive_preview"
+]

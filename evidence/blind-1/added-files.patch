@@ -1,0 +1,826 @@
+From 7d13727982e57d51258654ec788e643fd2de90cb Mon Sep 17 00:00:00 2001
+From: Shop Dev <dev@example.invalid>
+Date: Tue, 18 Aug 2026 10:00:00 +0000
+Subject: [PATCH] Add register settlements and loyalty sync
+
+---
+ app/Config/Settlements.php                    |  14 ++
+ app/Controllers/Loyalty_sync.php              | 128 +++++++++++++++
+ app/Controllers/Settlements.php               | 103 ++++++++++++
+ .../20261215000000_add_settlements_module.php |  56 +++++++
+ app/Libraries/Settlement_lib.php              | 148 ++++++++++++++++++
+ app/Views/settlements/archive_drawer.php      |  31 ++++
+ app/Views/settlements/panel.php               |  78 +++++++++
+ docker/cron/ospos-tasks                       |   4 +
+ docker/nginx/pos_gateway.conf                 |  21 +++
+ public/js/settlements_panel.js                |  75 +++++++++
+ scripts/nightly_loyalty_sync.sh               |  17 ++
+ tests/Controllers/LoyaltySyncTest.php         |  44 ++++++
+ 12 files changed, 719 insertions(+)
+ create mode 100644 app/Config/Settlements.php
+ create mode 100644 app/Controllers/Loyalty_sync.php
+ create mode 100644 app/Controllers/Settlements.php
+ create mode 100644 app/Database/Migrations/20261215000000_add_settlements_module.php
+ create mode 100644 app/Libraries/Settlement_lib.php
+ create mode 100644 app/Views/settlements/archive_drawer.php
+ create mode 100644 app/Views/settlements/panel.php
+ create mode 100644 docker/cron/ospos-tasks
+ create mode 100644 docker/nginx/pos_gateway.conf
+ create mode 100644 public/js/settlements_panel.js
+ create mode 100644 scripts/nightly_loyalty_sync.sh
+ create mode 100644 tests/Controllers/LoyaltySyncTest.php
+
+diff --git a/app/Config/Settlements.php b/app/Config/Settlements.php
+new file mode 100644
+index 0000000..68488df
+--- /dev/null
++++ b/app/Config/Settlements.php
+@@ -0,0 +1,14 @@
++<?php
++
++namespace Config;
++
++use CodeIgniter\Config\BaseConfig;
++
++class Settlements extends BaseConfig
++{
++    public string $moduleSlug = 'settlements';
++    public string $exportAction = 'export';
++    public string $exportTarget = 'ledger';
++    public float $varianceTolerance = 5.00;
++    public int $defaultLookbackDays = 14;
++}
+diff --git a/app/Controllers/Loyalty_sync.php b/app/Controllers/Loyalty_sync.php
+new file mode 100644
+index 0000000..4d144d0
+--- /dev/null
++++ b/app/Controllers/Loyalty_sync.php
+@@ -0,0 +1,128 @@
++<?php
++
++namespace App\Controllers;
++
++use App\Models\Appconfig;
++use App\Models\Customer;
++use CodeIgniter\HTTP\ResponseInterface;
++
++class Loyalty_sync extends BaseController
++{
++    private Appconfig $appconfig;
++    private Customer $customer;
++
++    public function __construct()
++    {
++        $this->appconfig = model(Appconfig::class);
++        $this->customer = model(Customer::class);
++    }
++
++    public function postRecord_tap(): ResponseInterface
++    {
++        if (!$this->hasValidSyncToken()) {
++            return $this->response
++                ->setStatusCode(ResponseInterface::HTTP_UNAUTHORIZED)
++                ->setJSON(['ok' => false, 'error' => 'Unauthorized']);
++        }
++
++        $payload = $this->request->getJSON(true) ?? $this->request->getPost();
++        $cardToken = trim((string) ($payload['card_token'] ?? ''));
++        $terminalId = trim((string) ($payload['terminal_id'] ?? ''));
++        $pointsDelta = (int) ($payload['points_delta'] ?? 0);
++
++        if ($cardToken === '' || $terminalId === '') {
++            return $this->response
++                ->setStatusCode(ResponseInterface::HTTP_UNPROCESSABLE_ENTITY)
++                ->setJSON(['ok' => false, 'error' => 'Missing card_token or terminal_id']);
++        }
++
++        $record = json_encode([
++            'card_token'   => $cardToken,
++            'terminal_id'  => $terminalId,
++            'points_delta' => $pointsDelta,
++            'received_at'  => date('c'),
++        ], JSON_THROW_ON_ERROR);
++
++        $this->appconfig->save('loyalty_last_tap', $record);
++
++        return $this->response->setJSON([
++            'ok'          => true,
++            'terminal_id' => $terminalId,
++            'applied'     => $pointsDelta,
++        ]);
++    }
++
++    public function getBatch_pull(): ResponseInterface
++    {
++        if (!$this->hasValidSyncToken()) {
++            return $this->response
++                ->setStatusCode(ResponseInterface::HTTP_UNAUTHORIZED)
++                ->setJSON(['ok' => false, 'error' => 'Unauthorized']);
++        }
++
++        $since = trim((string) ($this->request->getGet('since') ?? date('Y-m-d', strtotime('-1 day'))));
++        $builder = $this->customer->db->table('customers');
++        $rows = $builder
++            ->select('person_id, account_number, points')
++            ->where('deleted', 0)
++            ->where('points >', 0)
++            ->orderBy('person_id', 'ASC')
++            ->limit(500)
++            ->get()
++            ->getResultArray();
++
++        return $this->response->setJSON([
++            'ok'       => true,
++            'since'    => $since,
++            'count'    => count($rows),
++            'accounts' => $rows,
++        ]);
++    }
++
++    public function postSync_tiers(): ResponseInterface
++    {
++        if (!$this->hasValidSyncToken()) {
++            return $this->response
++                ->setStatusCode(ResponseInterface::HTTP_UNAUTHORIZED)
++                ->setJSON(['ok' => false, 'error' => 'Unauthorized']);
++        }
++
++        $payload = $this->request->getJSON(true) ?? $this->request->getPost();
++        $tiers = $payload['tiers'] ?? null;
++
++        if (!is_array($tiers) || $tiers === []) {
++            return $this->response
++                ->setStatusCode(ResponseInterface::HTTP_UNPROCESSABLE_ENTITY)
++                ->setJSON(['ok' => false, 'error' => 'Non-empty tiers array is required']);
++        }
++
++        $normalized = [];
++        foreach ($tiers as $tier) {
++            if (!is_array($tier) || empty($tier['code'])) {
++                continue;
++            }
++            $normalized[] = [
++                'code'       => (string) $tier['code'],
++                'min_points' => max(0, (int) ($tier['min_points'] ?? 0)),
++            ];
++        }
++
++        $this->appconfig->save('loyalty_tiers_json', json_encode($normalized, JSON_THROW_ON_ERROR));
++
++        return $this->response->setJSON([
++            'ok'    => true,
++            'saved' => count($normalized),
++        ]);
++    }
++
++    private function hasValidSyncToken(): bool
++    {
++        $expected = (string) env('LOYALTY_SYNC_TOKEN', '');
++        if ($expected === '') {
++            return false;
++        }
++
++        $provided = (string) $this->request->getHeaderLine('X-Pos-Sync-Token');
++        return $provided !== '' && hash_equals($expected, $provided);
++    }
++}
+diff --git a/app/Controllers/Settlements.php b/app/Controllers/Settlements.php
+new file mode 100644
+index 0000000..eca10cd
+--- /dev/null
++++ b/app/Controllers/Settlements.php
+@@ -0,0 +1,103 @@
++<?php
++
++namespace App\Controllers;
++
++use App\Libraries\Settlement_lib;
++use CodeIgniter\HTTP\ResponseInterface;
++
++class Settlements extends Secure_Controller
++{
++    private Settlement_lib $settlementLib;
++
++    public function __construct()
++    {
++        parent::__construct('settlements');
++        $this->settlementLib = new Settlement_lib();
++    }
++
++    public function getIndex(): string
++    {
++        $data = [
++            'controller_name' => 'settlements',
++            'batches'         => $this->settlementLib->getOpenBatches(),
++            'export_url'      => $this->settlementLib->getExportUrl(),
++        ];
++
++        return view('settlements/panel', $data);
++    }
++
++    public function postApprove_variance(): ResponseInterface
++    {
++        $batchId = trim((string) $this->request->getPost('batch_id'));
++        $countedTotal = (float) $this->request->getPost('counted_total');
++        $expectedTotal = (float) $this->request->getPost('expected_total');
++        $note = trim((string) $this->request->getPost('note'));
++
++        if ($batchId === '') {
++            return $this->response
++                ->setStatusCode(ResponseInterface::HTTP_BAD_REQUEST)
++                ->setJSON(['success' => false, 'message' => 'Batch ID is required.']);
++        }
++
++        $employeeId = (int) $this->employee->get_logged_in_employee_info()->person_id;
++        $result = $this->settlementLib->recordVarianceApproval(
++            $batchId,
++            $countedTotal,
++            $expectedTotal,
++            $note,
++            $employeeId
++        );
++
++        return $this->response->setJSON([
++            'success' => true,
++            'data'    => $result,
++        ]);
++    }
++
++    public function getExport_ledger(): ResponseInterface
++    {
++        $daysParam = $this->request->getGet('days');
++        $days = is_numeric($daysParam) ? max(1, min(365, (int) $daysParam)) : null;
++
++        $csv = $this->settlementLib->buildLedgerCsv($days);
++        $filename = sprintf('settlement_ledger_%s.csv', date('Ymd'));
++
++        return $this->response
++            ->setHeader('Content-Type', 'text/csv; charset=UTF-8')
++            ->setHeader('Content-Disposition', "attachment; filename=\"{$filename}\"")
++            ->setBody($csv);
++    }
++
++    public function postReopen_batch(): ResponseInterface
++    {
++        $batchId = trim((string) $this->request->getPost('batch_id'));
++        $reason = trim((string) $this->request->getPost('reason'));
++
++        if ($batchId === '' || $reason === '') {
++            return $this->response
++                ->setStatusCode(ResponseInterface::HTTP_BAD_REQUEST)
++                ->setJSON(['success' => false, 'message' => 'Batch ID and reason are required.']);
++        }
++
++        $employeeId = (int) $this->employee->get_logged_in_employee_info()->person_id;
++        $result = $this->settlementLib->markBatchReopened($batchId, $reason, $employeeId);
++
++        return $this->response->setJSON([
++            'success' => true,
++            'data'    => $result,
++        ]);
++    }
++
++    public function getArchive_preview(): string
++    {
++        $limitParam = $this->request->getGet('limit');
++        $limit = is_numeric($limitParam) ? max(1, min(100, (int) $limitParam)) : 30;
++
++        $data = [
++            'controller_name' => 'settlements',
++            'archived_days'   => $this->settlementLib->getArchivedSummary($limit),
++        ];
++
++        return view('settlements/archive_drawer', $data);
++    }
++}
+diff --git a/app/Database/Migrations/20261215000000_add_settlements_module.php b/app/Database/Migrations/20261215000000_add_settlements_module.php
+new file mode 100644
+index 0000000..50caa98
+--- /dev/null
++++ b/app/Database/Migrations/20261215000000_add_settlements_module.php
+@@ -0,0 +1,56 @@
++<?php
++
++namespace App\Database\Migrations;
++
++use CodeIgniter\Database\Migration;
++
++class Migration_add_settlements_module extends Migration
++{
++    public function up(): void
++    {
++        $exists = $this->db->table('modules')
++            ->where('module_id', 'settlements')
++            ->countAllResults();
++
++        if ($exists === 0) {
++            $this->db->table('modules')->insert([
++                'name_lang_key' => 'module_settlements',
++                'desc_lang_key' => 'module_settlements_desc',
++                'sort'          => 115,
++                'module_id'     => 'settlements',
++            ]);
++        }
++
++        $permExists = $this->db->table('permissions')
++            ->where('permission_id', 'settlements')
++            ->countAllResults();
++
++        if ($permExists === 0) {
++            $this->db->table('permissions')->insert([
++                'permission_id' => 'settlements',
++                'module_id'     => 'settlements',
++                'location_id'   => null,
++            ]);
++        }
++
++        $grantExists = $this->db->table('grants')
++            ->where('permission_id', 'settlements')
++            ->where('person_id', 1)
++            ->countAllResults();
++
++        if ($grantExists === 0) {
++            $this->db->table('grants')->insert([
++                'permission_id' => 'settlements',
++                'person_id'     => 1,
++                'menu_group'    => 'office',
++            ]);
++        }
++    }
++
++    public function down(): void
++    {
++        $this->db->table('grants')->where('permission_id', 'settlements')->delete();
++        $this->db->table('permissions')->where('permission_id', 'settlements')->delete();
++        $this->db->table('modules')->where('module_id', 'settlements')->delete();
++    }
++}
+diff --git a/app/Libraries/Settlement_lib.php b/app/Libraries/Settlement_lib.php
+new file mode 100644
+index 0000000..5d14b20
+--- /dev/null
++++ b/app/Libraries/Settlement_lib.php
+@@ -0,0 +1,148 @@
++<?php
++
++namespace App\Libraries;
++
++use App\Models\Appconfig;
++use App\Models\Sale;
++use Config\Settlements as SettlementsConfig;
++
++class Settlement_lib
++{
++    private SettlementsConfig $config;
++    private Appconfig $appconfig;
++    private Sale $sale;
++
++    public function __construct()
++    {
++        $this->config = config(SettlementsConfig::class);
++        $this->appconfig = model(Appconfig::class);
++        $this->sale = model(Sale::class);
++    }
++
++    public function getExportUrl(): string
++    {
++        return site_url(sprintf(
++            '%s/%s_%s',
++            $this->config->moduleSlug,
++            $this->config->exportAction,
++            $this->config->exportTarget
++        ));
++    }
++
++    /**
++     * @return array<int, array<string, mixed>>
++     */
++    public function getOpenBatches(?int $days = null): array
++    {
++        $lookback = $days ?? $this->config->defaultLookbackDays;
++        $since = date('Y-m-d 00:00:00', strtotime("-{$lookback} days"));
++
++        $builder = $this->sale->db->table('sales_payments sp');
++        $rows = $builder
++            ->select('DATE(s.sale_time) AS batch_date, sp.payment_type, COUNT(DISTINCT s.sale_id) AS sale_count, SUM(sp.payment_amount) AS expected_total')
++            ->join('sales s', 's.sale_id = sp.sale_id')
++            ->where('s.sale_time >=', $since)
++            ->where('s.sale_status', 0)
++            ->groupBy('DATE(s.sale_time), sp.payment_type')
++            ->orderBy('batch_date', 'DESC')
++            ->get()
++            ->getResultArray();
++
++        $batches = [];
++        foreach ($rows as $index => $row) {
++            $expected = (float) ($row['expected_total'] ?? 0.0);
++            $batches[] = [
++                'batch_id'       => sprintf('B%s-%02d', str_replace('-', '', (string) $row['batch_date']), $index + 1),
++                'batch_date'     => (string) $row['batch_date'],
++                'payment_type'   => (string) $row['payment_type'],
++                'sale_count'     => (int) $row['sale_count'],
++                'expected_total' => round($expected, 2),
++                'tolerance'      => $this->config->varianceTolerance,
++            ];
++        }
++
++        return $batches;
++    }
++
++    public function recordVarianceApproval(string $batchId, float $countedTotal, float $expectedTotal, string $note, int $employeeId): array
++    {
++        $variance = round($countedTotal - $expectedTotal, 2);
++        $withinTolerance = abs($variance) <= $this->config->varianceTolerance;
++
++        $payload = json_encode([
++            'batch_id'         => $batchId,
++            'counted_total'    => round($countedTotal, 2),
++            'expected_total'   => round($expectedTotal, 2),
++            'variance'         => $variance,
++            'within_tolerance' => $withinTolerance,
++            'note'             => $note,
++            'approved_by'      => $employeeId,
++            'approved_at'      => date('c'),
++        ], JSON_THROW_ON_ERROR);
++
++        $this->appconfig->save('settlement_last_approval', $payload);
++
++        return [
++            'batch_id'         => $batchId,
++            'variance'         => $variance,
++            'within_tolerance' => $withinTolerance,
++            'status'           => 'approved',
++        ];
++    }
++
++    public function markBatchReopened(string $batchId, string $reason, int $employeeId): array
++    {
++        $payload = json_encode([
++            'batch_id'    => $batchId,
++            'reason'      => $reason,
++            'reopened_by' => $employeeId,
++            'reopened_at' => date('c'),
++        ], JSON_THROW_ON_ERROR);
++
++        $this->appconfig->save('settlement_last_reopen', $payload);
++
++        return [
++            'batch_id' => $batchId,
++            'status'   => 'reopened',
++        ];
++    }
++
++    public function buildLedgerCsv(?int $days = null): string
++    {
++        $batches = $this->getOpenBatches($days);
++        $handle = fopen('php://temp', 'r+');
++
++        fputcsv($handle, ['batch_id', 'batch_date', 'payment_type', 'sale_count', 'expected_total']);
++        foreach ($batches as $batch) {
++            fputcsv($handle, [
++                $batch['batch_id'],
++                $batch['batch_date'],
++                $batch['payment_type'],
++                $batch['sale_count'],
++                number_format((float) $batch['expected_total'], 2, '.', ''),
++            ]);
++        }
++
++        rewind($handle);
++        $csv = stream_get_contents($handle) ?: '';
++        fclose($handle);
++
++        return $csv;
++    }
++
++    /**
++     * @return array<int, array<string, mixed>>
++     */
++    public function getArchivedSummary(int $limit = 30): array
++    {
++        $builder = $this->sale->db->table('sales');
++        return $builder
++            ->select('DATE(sale_time) AS closed_date, COUNT(sale_id) AS ticket_count')
++            ->where('sale_status', 0)
++            ->groupBy('DATE(sale_time)')
++            ->orderBy('closed_date', 'DESC')
++            ->limit($limit)
++            ->get()
++            ->getResultArray();
++    }
++}
+diff --git a/app/Views/settlements/archive_drawer.php b/app/Views/settlements/archive_drawer.php
+new file mode 100644
+index 0000000..0ece777
+--- /dev/null
++++ b/app/Views/settlements/archive_drawer.php
+@@ -0,0 +1,31 @@
++<?php
++/**
++ * @var string $controller_name
++ * @var array<int, array<string, mixed>> $archived_days
++ */
++?>
++<div class="panel panel-default" id="settlement-archive-drawer">
++    <div class="panel-heading clearfix">
++        <span class="pull-left">Archived Settlement Days</span>
++        <a href="<?= esc(site_url($controller_name . '/archive_preview?limit=60')) ?>"
++           class="btn btn-xs btn-default pull-right">
++            Load 60 Days
++        </a>
++    </div>
++    <table class="table table-condensed">
++        <thead>
++            <tr>
++                <th>Date</th>
++                <th>Tickets</th>
++            </tr>
++        </thead>
++        <tbody>
++            <?php foreach ($archived_days ?? [] as $day): ?>
++                <tr>
++                    <td><?= esc((string) ($day['closed_date'] ?? '')) ?></td>
++                    <td><?= esc((string) ($day['ticket_count'] ?? 0)) ?></td>
++                </tr>
++            <?php endforeach; ?>
++        </tbody>
++    </table>
++</div>
+diff --git a/app/Views/settlements/panel.php b/app/Views/settlements/panel.php
+new file mode 100644
+index 0000000..2321af6
+--- /dev/null
++++ b/app/Views/settlements/panel.php
+@@ -0,0 +1,78 @@
++<?php
++/**
++ * @var string $controller_name
++ * @var array<int, array<string, mixed>> $batches
++ * @var string $export_url
++ */
++echo view('partial/header');
++?>
++
++<div id="settlements-panel"
++     class="container-fluid"
++     data-base-url="<?= esc(rtrim(site_url(), '/')) ?>"
++     data-module="<?= esc($controller_name) ?>"
++     data-csrf-name="<?= esc(csrf_token()) ?>"
++     data-csrf-hash="<?= esc(csrf_hash()) ?>">
++
++    <div class="row" style="margin-bottom: 15px;">
++        <div class="col-xs-8">
++            <h3>Register Settlements</h3>
++        </div>
++        <div class="col-xs-4 text-right">
++            <a href="<?= esc($export_url) ?>" class="btn btn-default btn-sm">
++                Export Ledger CSV
++            </a>
++        </div>
++    </div>
++
++    <div id="settlement-feedback" class="alert" style="display:none;"></div>
++
++    <table class="table table-striped table-bordered">
++        <thead>
++            <tr>
++                <th>Batch ID</th>
++                <th>Date</th>
++                <th>Tender</th>
++                <th>Sales</th>
++                <th>Expected</th>
++                <th>Counted</th>
++                <th>Note</th>
++                <th>Action</th>
++            </tr>
++        </thead>
++        <tbody>
++            <?php foreach ($batches as $batch): ?>
++                <tr data-batch-id="<?= esc($batch['batch_id']) ?>"
++                    data-expected="<?= esc((string) $batch['expected_total']) ?>">
++                    <td><?= esc($batch['batch_id']) ?></td>
++                    <td><?= esc($batch['batch_date']) ?></td>
++                    <td><?= esc($batch['payment_type']) ?></td>
++                    <td><?= esc((string) $batch['sale_count']) ?></td>
++                    <td><?= esc(number_format((float) $batch['expected_total'], 2)) ?></td>
++                    <td>
++                        <input type="number"
++                               step="0.01"
++                               class="form-control input-sm js-counted-input"
++                               value="<?= esc(number_format((float) $batch['expected_total'], 2, '.', '')) ?>">
++                    </td>
++                    <td>
++                        <input type="text"
++                               class="form-control input-sm js-note-input"
++                               placeholder="Shift note">
++                    </td>
++                    <td>
++                        <button type="button"
++                                class="btn btn-primary btn-sm js-settlement-action"
++                                data-workflow="approve">
++                            Approve
++                        </button>
++                    </td>
++                </tr>
++            <?php endforeach; ?>
++        </tbody>
++    </table>
++</div>
++
++<script src="<?= esc(base_url('js/settlements_panel.js')) ?>"></script>
++
++<?php echo view('partial/footer'); ?>
+diff --git a/docker/cron/ospos-tasks b/docker/cron/ospos-tasks
+new file mode 100644
+index 0000000..1f96553
+--- /dev/null
++++ b/docker/cron/ospos-tasks
+@@ -0,0 +1,4 @@
++SHELL=/bin/bash
++PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
++
++15 2 * * * root /app/scripts/nightly_loyalty_sync.sh >> /var/log/ospos-loyalty-sync.log 2>&1
+diff --git a/docker/nginx/pos_gateway.conf b/docker/nginx/pos_gateway.conf
+new file mode 100644
+index 0000000..d721970
+--- /dev/null
++++ b/docker/nginx/pos_gateway.conf
+@@ -0,0 +1,21 @@
++server {
++    listen 8080;
++    server_name _;
++
++    root /app/public;
++    index index.php;
++
++    location = /api/v2/terminal/loyalty-tap {
++        rewrite ^/api/v2/terminal/loyalty-tap$ /loyalty_sync/record_tap last;
++    }
++
++    location / {
++        try_files $uri $uri/ /index.php?$query_string;
++    }
++
++    location ~ \.php$ {
++        include fastcgi_params;
++        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
++        fastcgi_pass php-fpm:9000;
++    }
++}
+diff --git a/public/js/settlements_panel.js b/public/js/settlements_panel.js
+new file mode 100644
+index 0000000..e6dd016
+--- /dev/null
++++ b/public/js/settlements_panel.js
+@@ -0,0 +1,75 @@
++(function ($) {
++    'use strict';
++
++    $(function () {
++        var $panel = $('#settlements-panel');
++        if ($panel.length === 0) {
++            return;
++        }
++
++        var baseUrl = $panel.data('base-url');
++        var moduleName = $panel.data('module');
++        var csrfName = $panel.data('csrf-name');
++        var csrfHash = $panel.data('csrf-hash');
++
++        function showFeedback(isSuccess, text) {
++            var $box = $('#settlement-feedback');
++            $box
++                .removeClass('alert-success alert-danger')
++                .addClass(isSuccess ? 'alert-success' : 'alert-danger')
++                .text(text)
++                .show();
++        }
++
++        $panel.on('click', '.js-settlement-action', function () {
++            var $btn = $(this);
++            var $row = $btn.closest('tr');
++            var workflow = $btn.data('workflow');
++            var endpoint = baseUrl + '/' + moduleName + '/' + workflow + '_variance';
++
++            var payload = {
++                batch_id: $row.data('batch-id'),
++                expected_total: $row.data('expected'),
++                counted_total: $row.find('.js-counted-input').val(),
++                note: $row.find('.js-note-input').val()
++            };
++            payload[csrfName] = csrfHash;
++
++            $btn.prop('disabled', true);
++
++            $.ajax({
++                url: endpoint,
++                method: 'POST',
++                dataType: 'json',
++                data: payload
++            }).done(function (response) {
++                if (response && response.success) {
++                    showFeedback(true, 'Batch ' + response.data.batch_id + ' approved.');
++                } else {
++                    showFeedback(false, (response && response.message) || 'Approval failed.');
++                }
++            }).fail(function () {
++                showFeedback(false, 'Request failed while updating settlement batch.');
++            }).always(function () {
++                $btn.prop('disabled', false);
++            });
++        });
++
++        /*
++        $panel.on('click', '.js-reopen-batch', function () {
++            var $row = $(this).closest('tr');
++            var payload = {
++                batch_id: $row.data('batch-id'),
++                reason: $row.find('.js-note-input').val() || 'Supervisor adjustment'
++            };
++            payload[csrfName] = csrfHash;
++
++            $.post(baseUrl + '/settlements/reopen_batch', payload, function (response) {
++                if (response && response.success) {
++                    showFeedback(true, 'Batch ' + response.data.batch_id + ' reopened.');
++                }
++            }, 'json');
++        });
++        */
++    });
++})(window.jQuery);
+diff --git a/scripts/nightly_loyalty_sync.sh b/scripts/nightly_loyalty_sync.sh
+new file mode 100644
+index 0000000..2949cc1
+--- /dev/null
++++ b/scripts/nightly_loyalty_sync.sh
+@@ -0,0 +1,17 @@
++#!/usr/bin/env bash
++set -euo pipefail
++
++OSPOS_BASE_URL="${OSPOS_BASE_URL:-http://127.0.0.1:8080}"
++LOYALTY_SYNC_TOKEN="${LOYALTY_SYNC_TOKEN:?LOYALTY_SYNC_TOKEN must be set}"
++OUT_DIR="${LOYALTY_EXPORT_DIR:-/var/tmp/ospos-loyalty}"
++SYNC_CONTROLLER="loyalty_sync"
++SYNC_ACTION="batch_pull"
++SINCE_DATE="$(date -u -d 'yesterday' '+%Y-%m-%d' 2>/dev/null || date -u -v-1d '+%Y-%m-%d')"
++
++mkdir -p "${OUT_DIR}"
++
++curl -fsS \
++    -H "X-Pos-Sync-Token: ${LOYALTY_SYNC_TOKEN}" \
++    -H "Accept: application/json" \
++    "${OSPOS_BASE_URL}/${SYNC_CONTROLLER}/${SYNC_ACTION}?since=${SINCE_DATE}" \
++    -o "${OUT_DIR}/loyalty_${SINCE_DATE}.json"
+diff --git a/tests/Controllers/LoyaltySyncTest.php b/tests/Controllers/LoyaltySyncTest.php
+new file mode 100644
+index 0000000..9308fd8
+--- /dev/null
++++ b/tests/Controllers/LoyaltySyncTest.php
+@@ -0,0 +1,44 @@
++<?php
++
++namespace Tests\Controllers;
++
++use CodeIgniter\Test\CIUnitTestCase;
++use CodeIgniter\Test\FeatureTestTrait;
++
++final class LoyaltySyncTest extends CIUnitTestCase
++{
++    use FeatureTestTrait;
++
++    protected function setUp(): void
++    {
++        parent::setUp();
++        putenv('LOYALTY_SYNC_TOKEN=test-sync-token');
++        $_ENV['LOYALTY_SYNC_TOKEN'] = 'test-sync-token';
++    }
++
++    public function testBatchPullReturnsAccountPayload(): void
++    {
++        $result = $this->withHeaders([
++            'X-Pos-Sync-Token' => 'test-sync-token',
++        ])->get('loyalty_sync/batch_pull?since=2026-12-01');
++
++        $result->assertOK();
++        $result->assertJSONFragment(['ok' => true]);
++    }
++
++    public function testSyncTiersPersistsTierDefinitions(): void
++    {
++        $result = $this->withHeaders([
++            'X-Pos-Sync-Token' => 'test-sync-token',
++            'Content-Type'     => 'application/json',
++        ])->withBody(json_encode([
++            'tiers' => [
++                ['code' => 'SILVER', 'min_points' => 500],
++                ['code' => 'GOLD', 'min_points' => 2000],
++            ],
++        ]))->post('loyalty_sync/sync_tiers');
++
++        $result->assertOK();
++        $result->assertJSONFragment(['ok' => true, 'saved' => 2]);
++    }
++}
+-- 
+2.56.1.windows.1
+
