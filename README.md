@@ -19,6 +19,23 @@ A wrong deletion is an endpoint cleared for removal that is still needed. Last R
 
 One answer is debatable. `giftcards/balanceCard` is marked as needed because a yearly customer message links to it, but the shop would ask those customers to log in. An agent pointed this out during the first run. We left the key as it was.
 
+## A blind test written by Gemini, with simulated traffic
+
+Gemini wrote 8 new endpoints for the demo shop, their callers and the answer key: 5 still needed, 3 dead. Last Rites was [tagged](https://github.com/Gokuljawahar/last-rites/tree/blind-test-1) before the files were added. It ran once, and its verdicts were pushed before the key was shared with the Claude Code session that ran it.
+
+| Method | Wrong deletions | Dead but blocked |
+| --- | --- | --- |
+| Logs only | 5 of 5 | 0 of 3 |
+| Logs + text search for the full path | 3 of 5 | 2 of 3 |
+| Logs + text search for the last part of the path | 2 of 5 | 3 of 3 |
+| **Last Rites** | **0 of 5** | **0 of 3** |
+
+**The miss:** Last Rites kept 4 of the 5 needed endpoints. For the fifth, `POST loyalty_sync/record_tap`, it answered Not proven. It found the Nginx rule that sends card terminals there, but no terminal code and nothing saying how often they call. The deletion was blocked, but a person would still have to find the answer.
+
+**What this does not show:** this is 8 endpoints and one run, not an independent human test. Gemini's key names what several cases were meant to test, such as commented-out code and test-only callers, and those are traps the agent instructions already cover. The config was widened to include the new files' folders before the run. Nobody ran the new endpoints. From reading the code, the shop's login check would stop the loyalty calls as written.
+
+The key, verdicts and evidence are in [`evidence/blind-1`](evidence/blind-1). Score them again with `node evidence/blind-1/score.mjs`.
+
 ## Why logs are not enough
 
 A 90-day log misses a job that runs once a year about 75% of the time:
@@ -93,6 +110,7 @@ Your code is sent to Claude by the agents.
 - The access log, made by `demo/make-log.mjs`
 - The 20 endpoints and their callers, added to Open Source Point of Sale by `demo/steps-*.mjs`
 - The old mobile client
+- The blind test's 8 endpoints, their callers and their access log
 
 ## Limits
 

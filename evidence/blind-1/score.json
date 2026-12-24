@@ -1,0 +1,49 @@
+{
+  "needed": 5,
+  "dead": 3,
+  "table": {
+    "Logs only": {
+      "wrongDeletions": [
+        "POST loyalty_sync/record_tap",
+        "GET loyalty_sync/batch_pull",
+        "GET settlements/index",
+        "POST settlements/approve_variance",
+        "GET settlements/export_ledger"
+      ],
+      "wronglyBlocked": []
+    },
+    "Logs + text search (full path)": {
+      "wrongDeletions": [
+        "GET settlements/index",
+        "POST settlements/approve_variance",
+        "GET settlements/export_ledger"
+      ],
+      "wronglyBlocked": [
+        "POST loyalty_sync/sync_tiers",
+        "POST settlements/reopen_batch"
+      ]
+    },
+    "Logs + text search (last part of path)": {
+      "wrongDeletions": [
+        "POST settlements/approve_variance",
+        "GET settlements/export_ledger"
+      ],
+      "wronglyBlocked": [
+        "POST loyalty_sync/sync_tiers",
+        "POST settlements/reopen_batch",
+        "GET settlements/archive_preview"
+      ]
+    },
+    "Last Rites": {
+      "wrongDeletions": [],
+      "wronglyBlocked": []
+    }
+  },
+  "notProven": [
+    {
+      "endpoint": "POST loyalty_sync/record_tap",
+      "key": "NEEDED"
+    }
+  ],
+  "kept": 4
+}
