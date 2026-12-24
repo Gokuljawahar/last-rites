@@ -15,6 +15,8 @@ A wrong deletion is an endpoint cleared for removal that is still needed. Last R
 
 **Read this score with care.** The same author wrote the endpoints, the answer key and the agent instructions, and the instructions name some of the traps, such as commented-out code. Two of the 20 endpoints were also used while building the tool. The key was committed before the first measured run and has not changed. Expect misses on a codebase we did not write.
 
+One answer is debatable. `giftcards/balanceCard` is marked as needed because a yearly customer message links to it, but the shop would ask those customers to log in. An agent pointed this out during the first run. We left the key as it was.
+
 ## Five minutes for judges
 
 Needs Node 20+ and git. No API key and no AI: this replays the stored evidence, checks every citation against the shop's code again, and recomputes every verdict.
