@@ -3,11 +3,16 @@
   "approver": "Gokul (@Gokuljawahar)",
   "phpImage": "jekkos/opensourcepos:3.4.4",
   "page": {
+    "first": "POST receivings/closePeriod",
     "repoUrl": "https://github.com/Gokuljawahar/last-rites-demo-shop",
     "simulated": "Simulated for this demo: the access log, these 20 endpoints and their callers, and the old mobile client. The shop itself is Open Source Point of Sale 3.4.4.",
     "blind": {
       "title": "A blind test written by Gemini, with simulated traffic",
-      "note": "Gemini wrote 8 new endpoints and the answer key. Last Rites ran once, before the key was shared with the session that ran it. The miss: it kept 4 of the 5 needed endpoints and answered Not proven for POST loyalty_sync/record_tap. It found the Nginx rule that points there, but not who calls it or how often. This is a small test, not an independent human one.",
+      "notes": [
+        "Gemini wrote 8 new endpoints, their callers and the answer key. Last Rites ran once, and its verdicts were pushed before the key was shared with the session that ran it.",
+        "The miss: it kept 4 of the 5 needed endpoints and answered Not proven for POST loyalty_sync/record_tap. It found the Nginx rule that points there, but not who calls it or how often.",
+        "What this does not show: this is 8 endpoints and one run, not an independent human test. Gemini's key names what several cases were meant to test, and those are traps the agent instructions already cover. The config was widened to include the new files' folders before the run. Nobody ran the new endpoints. From reading the code, the shop's login check would stop the loyalty calls as written."
+      ],
       "href": "blind-1/index.html"
     },
     "prs": { "GET customers/faxSheet": "https://github.com/Gokuljawahar/last-rites-demo-shop/pull/1" }
