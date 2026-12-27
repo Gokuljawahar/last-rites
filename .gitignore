@@ -1,5 +1,12 @@
 node_modules/
 /.blackboard/
 /.work/
+/video/
+*.mp4
+*.wav
+*.mp3
+*.mov
+*.mkv
+*.webm
 .env
 evidence/*/workspace/
