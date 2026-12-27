@@ -1,5 +1,7 @@
 # Last Rites
 
+[![Replay and tests](https://github.com/Gokuljawahar/last-rites/actions/workflows/check.yml/badge.svg)](https://github.com/Gokuljawahar/last-rites/actions/workflows/check.yml)
+
 For the lead of a legacy migration who is afraid to delete old endpoints, Last Rites hunts for proof that each "dead" endpoint is still needed, then opens the removal pull request or refuses.
 
 **[See the evidence](https://gokuljawahar.github.io/last-rites/)** · [See the removal pull request](https://github.com/Gokuljawahar/last-rites-demo-shop/pull/1)
@@ -122,7 +124,7 @@ Your code is sent to Claude by the agents.
 - PHP and CodeIgniter 4 only. Methods inherited from shared controllers and routes with placeholders in the handler are not judged.
 - It removes the controller method, not views or models left unused by it.
 - Agents can miss things, and text in a repo could try to mislead them.
-- The Irys server depends on a `zod` version with a known denial-of-service advisory. It runs locally here, on our own input.
+- The Irys server depends on a `zod` version with a known denial-of-service advisory ([GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5)), so `npm ci` reports two high severity entries: `zod` and the Irys server that uses it. There is no compatible fix yet. The server runs locally and receives short lists built by our code, along with text written by the agents. The worst case we know of is a crashed run.
 
 ## Closest prior work and tools
 

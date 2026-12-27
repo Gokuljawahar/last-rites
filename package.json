@@ -14,6 +14,7 @@
   "scripts": {
     "setup:demo": "node demo/get-shop.mjs",
     "bench": "node bench/run.mjs",
+    "demo:video": "node demo/video.mjs",
     "bench:live": "node bench/run.mjs --live",
     "test": "node --test test/*.test.js"
   },
