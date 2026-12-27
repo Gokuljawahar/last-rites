@@ -36,7 +36,7 @@ The key, verdicts and evidence are in [`evidence/blind-1`](evidence/blind-1). Sc
 | Logs + text search for the last part of the path | 3 of 8 | 6 of 12 |
 | **Last Rites** | **0 of 8** | **0 of 12** |
 
-Last Rites gave this result in all three runs we made, at 125 to 151 seconds and $2.09 to $2.49 (list price) each.
+Last Rites gave this result in all four runs we made, at 123 to 151 seconds and $2.09 to $2.49 (list price) each. Evidence for the first three is in [`evidence/`](evidence); the fourth was recorded for the demo video.
 
 **Read this score with care.** The same author wrote the endpoints, the answer key and the agent instructions, and the instructions name some of the traps, such as commented-out code. Two of the 20 endpoints were also used while building the tool. The key was committed before the first measured run and has not changed. Expect misses on a codebase we did not write.
 
